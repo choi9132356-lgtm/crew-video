@@ -1,18 +1,13 @@
-import { LIMITS, VIDEO_TYPES, priceFor } from './config.js';
+import { LIMITS, VIDEO_TYPES } from './config.js';
 import { extensionOf } from './names.js';
 
-const AUDIO_EXT = new Set(['.mp3', '.wav']);
+const AUDIO_EXT = new Set(['.mp3']);
 const COVER_EXT = new Set(['.jpg', '.jpeg', '.png']);
 const AUDIO_MIME = new Set([
   '',
   'application/octet-stream',
   'audio/mpeg',
   'audio/mp3',
-  'audio/wav',
-  'audio/wave',
-  'audio/x-wav',
-  'audio/vnd.wave',
-  'audio/x-pn-wav',
 ]);
 const COVER_MIME = new Set([
   '',
@@ -27,8 +22,8 @@ function clean(value) {
   return String(value ?? '').replace(/\r\n/g, '\n').trim();
 }
 
-export function normalizeAudioMime(ext) {
-  return ext === '.wav' ? 'audio/wav' : 'audio/mpeg';
+export function normalizeAudioMime() {
+  return 'audio/mpeg';
 }
 
 export function normalizeCoverMime(ext) {
@@ -56,8 +51,6 @@ export function validateOrder(input, unitPrice) {
   const artistName = clean(input.artistName);
   const songTitle = clean(input.songTitle);
   const email = clean(input.email);
-  const videoType = clean(input.videoType);
-  const notes = clean(input.notes);
   const lyrics = clean(input.lyrics);
 
   if (!artistName) errors.artistName = '활동명을 적어 주세요.';
@@ -65,8 +58,6 @@ export function validateOrder(input, unitPrice) {
 
   if (!songTitle) errors.songTitle = '곡 제목을 적어 주세요.';
   else if ([...songTitle].length > LIMITS.titleMax) errors.songTitle = `곡 제목은 ${LIMITS.titleMax}자 이하로 적어 주세요.`;
-
-  if (!VIDEO_TYPES[videoType]) errors.videoType = '영상 종류를 골라 주세요.';
 
   if (!email) errors.email = '이메일을 적어 주세요.';
   else if (email.length > LIMITS.emailMax || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -76,8 +67,6 @@ export function validateOrder(input, unitPrice) {
   if (!lyrics) errors.lyrics = '가사 전체를 적어 주세요.';
   else if ([...lyrics].length > LIMITS.lyricsMax) errors.lyrics = `가사는 ${LIMITS.lyricsMax}자 이하로 적어 주세요.`;
 
-  if ([...notes].length > LIMITS.notesMax) errors.notes = `메모는 ${LIMITS.notesMax}자 이하로 적어 주세요.`;
-
   const audioError = checkFile(input.audio, {
     exts: AUDIO_EXT,
     mimes: AUDIO_MIME,
@@ -86,7 +75,7 @@ export function validateOrder(input, unitPrice) {
   });
   if (audioError) errors.audio = audioError;
   else if (input.audio && !AUDIO_EXT.has(extensionOf(input.audio.name))) {
-    errors.audio = '음원은 mp3 또는 wav만 받을 수 있습니다.';
+    errors.audio = '음원은 mp3만 받을 수 있습니다.';
   }
 
   const coverError = checkFile(input.cover, {
@@ -105,20 +94,18 @@ export function validateOrder(input, unitPrice) {
     throw error;
   }
 
-  const audioExt = extensionOf(input.audio.name);
   const coverExt = extensionOf(input.cover.name);
   return {
     artistName,
     songTitle,
     email,
-    videoType,
-    videoTypeLabel: VIDEO_TYPES[videoType].label,
-    notes,
+    videoType: 'full',
+    videoTypeLabel: VIDEO_TYPES.full.label,
     lyrics,
-    priceKrw: priceFor(videoType, unitPrice),
+    priceKrw: unitPrice,
     audio: {
       name: String(input.audio.name),
-      mimeType: normalizeAudioMime(audioExt),
+      mimeType: normalizeAudioMime(),
       size: Number(input.audio.size),
     },
     cover: {

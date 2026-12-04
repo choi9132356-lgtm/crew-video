@@ -48,8 +48,8 @@ function orderBody(overrides = {}) {
     artistName: '블루필드',
     songTitle: '밤공기',
     email: 'blue@example.com',
-    videoType: 'both',
-    notes: '후렴을 크게',
+    videoType: 'shorts',
+    notes: '이 값은 저장되지 않습니다',
     lyrics: '밤공기가 식기 전에\n한 소절만 더',
     fax_number: '',
     audio: { name: 'my song.mp3', mimeType: 'audio/mpeg', size: 32 },
@@ -106,9 +106,10 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     const health = await fetch(`${ctx.base}/api/health`);
     assert.equal((await health.json()).ok, true);
     const { created, receipt } = await placeOrder(ctx);
-    assert.equal(receipt.priceKrw, 6000);
+    assert.equal(receipt.priceKrw, 3000);
     assert.equal(receipt.bank.account, '3333-00-0000000');
-    assert.equal(receipt.videoType, 'both');
+    assert.equal(receipt.videoType, 'full');
+    assert.equal(receipt.videoTypeLabel, '16:9 풀버전');
     assert.equal(created.uploads.audio.name, 'my song.mp3');
 
     const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
@@ -125,6 +126,10 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal(order.currency, 'KRW');
     assert.equal(order.files.audio.name, 'my song.mp3');
     assert.equal(order.files.audio.mimeType, 'audio/mpeg');
+    assert.equal(order.videoType, 'full');
+    assert.equal(order.videoTypeLabel, '16:9 풀버전');
+    assert.equal(order.priceKrw, 3000);
+    assert.equal(Object.hasOwn(order, 'notes'), false);
     assert.ok(order.files.audio.driveFileId);
     assert.ok(order.files.lyrics.driveFileId);
     assert.match(order.createdAt, /\+09:00$/);
