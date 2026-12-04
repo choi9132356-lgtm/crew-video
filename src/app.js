@@ -120,6 +120,11 @@ export function createApp({ config, drive = createDrive(config), orders = create
     }
   });
 
+  app.get(['/privacy', '/privacy/'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.sendFile(path.join(publicDir, 'privacy.html'));
+  });
+
   app.use(express.static(publicDir, {
     index: 'index.html',
     etag: true,

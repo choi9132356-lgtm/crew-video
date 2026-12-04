@@ -11,11 +11,11 @@
 배포가 끝나도 아래를 직접 해야 주문이 열립니다.
 
 1. **주문 파일만 담을 구글 계정**을 하나 만듭니다. 개인 계정도 기술적으로는 되지만, 용량과 파일을 나누려면 전용 계정이 안전합니다.
-2. 그 계정으로 구글 클라우드에서 Drive API를 켜고, OAuth 동의 화면을 **프로덕션**으로 게시합니다. 테스트 상태로 두면 로그인 토큰이 7일 뒤에 죽습니다.
+2. 그 계정으로 구글 클라우드에서 Drive API를 켜고, OAuth 동의 화면을 **프로덕션**으로 게시합니다. 개인정보처리방침 URL은 `https://video.movieday.co.kr/privacy` 입니다. 테스트 상태로 두면 로그인 토큰이 7일 뒤에 죽습니다.
 3. 컴퓨터에서 `npm run auth`를 한 번 실행해 **새로고침 토큰**을 받습니다. 이 값은 비밀번호입니다. 깃허브에 올리지 마세요.
 4. Railway 프로젝트에 이 저장소를 연결하고, 아래 환경 변수를 넣습니다. 계좌 번호는 예시가 아니라 **실제 계좌**로 바꿉니다.
 5. 배포 로그 또는 구글 드라이브에서 `CREW DA ERA 가사영상` 폴더를 확인하고, 그 폴더 ID를 `DRIVE_ROOT_FOLDER_ID`에 넣은 뒤 한 번 더 배포합니다.
-6. Movieday 도메인에 서브도메인(예: `order.도메인`)을 정하고, Railway 사용자 도메인으로 연결합니다.
+6. Railway 사용자 도메인에 `video.movieday.co.kr` 을 연결합니다. 공개 주소는 `https://video.movieday.co.kr`, 개인정보처리방침은 `https://video.movieday.co.kr/privacy` 입니다.
 7. 휴대폰으로 시험 주문을 넣고, 드라이브 `주문접수` 폴더에 음원, 커버, `lyrics.txt`, `order.json`이 생겼는지 확인합니다.
 8. 시험 폴더는 드라이브에서 지웁니다. 지우면 오늘 자리가 다시 비고, 안 지우면 그날 5팀에 포함됩니다.
 9. 인스타그램에 주소를 올립니다.
@@ -104,6 +104,8 @@ CREW DA ERA 가사영상/
    - 사용자 유형: **외부** → 만들기.
    - 앱 이름: `CREW DA ERA 가사영상`
    - 사용자 지원 이메일, 개발자 연락처: 그 구글 계정.
+   - 애플리케이션 홈페이지: `https://video.movieday.co.kr`
+   - 개인정보처리방침: `https://video.movieday.co.kr/privacy` (이 사이트 `/privacy`. 구글이 게시 전에 이 주소가 열리는지 확인합니다. 도메인 연결 뒤에 넣으세요.)
    - 저장 후 범위 단계에서 `Google Drive API`의 **`.../auth/drive.file`** (앱이 만들거나 연 파일만 보기)를 추가합니다. `drive` 전체 권한은 고르지 마세요. 심사가 필요합니다.
    - 테스트 사용자에 같은 구글 계정을 추가합니다.
    - **게시 상태를 프로덕션으로 바꿉니다.** `drive.file`은 민감 권한이 아니라서 심사 없이 게시할 수 있습니다. 테스트로 남겨 두면 토큰이 7일 뒤 만료됩니다.
@@ -167,20 +169,21 @@ npm run auth
 
 변수를 바꾼 뒤에는 새 배포가 끝날 때까지 기다립니다.
 
-## 4. Movieday 도메인 연결
+## 4. video.movieday.co.kr 연결
 
-이미 가진 Movieday 도메인에 서브도메인을 하나 붙입니다. 예: `order.도메인`.
+공개 주소는 `https://video.movieday.co.kr` 입니다. 개인정보처리방침은 `https://video.movieday.co.kr/privacy` 입니다.
 
 1. Railway 서비스 → **Settings → Networking → Custom Domain**.
-2. `order.도메인`을 입력합니다.
+2. `video.movieday.co.kr` 을 입력합니다.
 3. Railway가 보여주는 CNAME 대상(보통 `....up.railway.app`)을 복사합니다.
-4. 도메인 DNS를 관리하는 곳(도메인을 산 사이트, 가비아, Cloudflare 등)에서 CNAME 레코드를 추가합니다.
-   - 호스트/이름: `order`
+4. `movieday.co.kr` DNS에 CNAME을 추가합니다.
+   - 호스트/이름: `video`
    - 값/대상: Railway가 보여준 주소
-5. 몇 분에서 길면 한두 시간 뒤 주소 옆 자물쇠(인증서)가 켜집니다. 그 다음 `https://order.도메인`으로 엽니다.
+5. 몇 분에서 길면 한두 시간 뒤 자물쇠(인증서)가 켜지면 `https://video.movieday.co.kr` 과 `https://video.movieday.co.kr/privacy` 를 엽니다.
 6. Cloudflare를 쓰면 주황 구름(프록시) 때문에 인증서가 멈출 수 있습니다. 처음에는 **DNS only(회색 구름)**로 두세요.
+7. Railway 변수 `PUBLIC_BASE_URL` 에 `https://video.movieday.co.kr` 을 넣습니다. 끝에 `/`는 없습니다.
 
-`PUBLIC_BASE_URL`은 비워 둬도 됩니다. 비어 있으면 접속한 주소 자체를 허용합니다. 주소를 고정하고 싶으면 `https://order.도메인`을 넣습니다. `http://`가 아니라 `https://`이고, 끝에 `/`는 없습니다.
+주소가 열린 뒤에 구글 OAuth 동의 화면의 개인정보처리방침 URL을 `https://video.movieday.co.kr/privacy` 로 저장하고 프로덕션으로 게시합니다.
 
 ## 5. 시험 주문
 
@@ -251,7 +254,7 @@ npm test
 | `BANK_NAME` | 은행 |
 | `BANK_ACCOUNT` | 계좌 |
 | `BANK_HOLDER` | 예금주 |
-| `PUBLIC_BASE_URL` | 공개 주소. 비우면 접속 주소를 허용 |
+| `PUBLIC_BASE_URL` | `https://video.movieday.co.kr` |
 | `ALLOWED_ORIGINS` | 추가로 허용할 주소. 쉼표로 구분 |
 | `ORDER_RATE_LIMIT` | 같은 IP가 10분에 주문을 시작할 수 있는 횟수. 기본 8 |
 | `PORT` | Railway가 넣어 줍니다 |

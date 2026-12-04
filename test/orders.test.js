@@ -245,6 +245,25 @@ test('업로드 전 취소는 오늘 개수에서 빠진다', async () => {
   }
 });
 
+test('개인정보처리방침이 열리고 주문 화면에서 연결된다', async () => {
+  const ctx = await boot();
+  try {
+    const privacy = await fetch(`${ctx.base}/privacy`);
+    assert.equal(privacy.status, 200);
+    assert.match(privacy.headers.get('content-type') || '', /html/);
+    const html = await privacy.text();
+    assert.match(html, /개인정보처리방침/);
+    assert.match(html, /활동명/);
+    assert.match(html, /choi9132@gmail.com/);
+    assert.match(html, /CREW DA ERA/);
+    assert.match(html, /구글 드라이브/);
+    const home = await (await fetch(`${ctx.base}/`)).text();
+    assert.match(home, /href="\/privacy"/);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('운영 환경의 mock 모드는 주문을 받지 않는다', async () => {
   const ctx = await boot({ NODE_ENV: 'production', GOOGLE_AUTH_MODE: 'mock' });
   try {
