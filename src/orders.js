@@ -2,6 +2,7 @@ import { FOLDERS } from './config.js';
 import { buildFolderName, createOrderId, isDriveId, isOrderId, storedFileName } from './names.js';
 import { seoulStamp } from './seoul.js';
 import { validateOrder } from './validate.js';
+import { notifyOrderWebhook } from './webhook.js';
 
 function httpError(message, code, status, fields) {
   const error = new Error(message);
@@ -203,6 +204,7 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       order.files.lyrics.driveFileId = lyricsFile.id;
       await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
       console.log(`주문 접수 ${orderId}`);
+      notifyOrderWebhook(config, order, folderId);
       return receiptOf(order, config.bank);
     },
 
