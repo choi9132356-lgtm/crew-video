@@ -256,7 +256,13 @@ npm test
 | `PUBLIC_BASE_URL` | `https://video.movieday.co.kr` |
 | `ALLOWED_ORIGINS` | 추가로 허용할 주소. 쉼표로 구분 |
 | `ORDER_RATE_LIMIT` | 같은 IP가 10분에 주문을 시작할 수 있는 횟수. 기본 8 |
+| `ORDER_WEBHOOK_URL` | 접수 완료 알림 주소. 비우면 보내지 않음 |
+| `ORDER_WEBHOOK_SECRET` | 알림 서명 비밀. 비우면 서명을 붙이지 않음 |
 | `PORT` | Railway가 넣어 줍니다 |
+
+접수가 처음 끝나면 `ORDER_WEBHOOK_URL`로 JSON을 보냅니다. 취소된 주문과, 이미 접수된 주문을 다시 확인하는 요청에는 보내지 않습니다. 알림은 약 5초 안에 끝나며, 실패해도 고객 화면은 성공으로 남습니다.
+
+본문은 `orderId`, `artistName`, `songTitle`, `email`, `priceKrw`, `videoTypeLabel`, `folderName`, `folderId`, `createdAt` 입니다. `Content-Type`은 `application/json`입니다. 비밀이 있으면 헤더는 `X-Order-Signature: t=<unix초>,v1=<hex>` 입니다. `v1`은 `HMAC-SHA256`으로 `${t}.${본문}`을 서명하고, 키는 `ORDER_WEBHOOK_SECRET`의 UTF-8 바이트입니다. Bearer 헤더는 쓰지 않습니다.
 
 서비스 계정 JSON은 한 줄 base64가 넣기 쉽습니다.
 
