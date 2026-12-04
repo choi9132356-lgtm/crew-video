@@ -1,5 +1,5 @@
 const CHUNK = 8 * 1024 * 1024;
-const AUDIO_MAX = 100 * 1024 * 1024;
+const AUDIO_MAX = 20 * 1024 * 1024;
 const COVER_MAX = 15 * 1024 * 1024;
 
 const form = document.querySelector('#form');
@@ -117,7 +117,7 @@ async function validateFiles() {
   const cover = form.cover.files[0];
   if (!audio) errors.audio = '보컬이 들어간 음원을 올려 주세요.';
   else if (extOf(audio.name) !== '.mp3') errors.audio = '음원은 mp3만 받을 수 있습니다. MR만 있는 파일도 받을 수 없습니다.';
-  else if (audio.size > AUDIO_MAX) errors.audio = '음원은 100MB 이하만 받을 수 있습니다.';
+  else if (audio.size > AUDIO_MAX) errors.audio = '음원 파일은 20MB 이하만 올릴 수 있어요.';
   else if (!(await looksLike(audio, 'audio'))) errors.audio = '이 파일은 mp3가 아닌 것 같습니다.';
 
   if (!cover) errors.cover = '커버 이미지를 올려 주세요.';
@@ -321,7 +321,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     const fileErrors = await validateFiles();
-    if (!form.artistName.value.trim()) fileErrors.artistName = '활동명을 적어 주세요.';
+    if (!form.artistName.value.trim()) fileErrors.artistName = '아티스트명을 적어 주세요.';
     if (!form.songTitle.value.trim()) fileErrors.songTitle = '곡 제목을 적어 주세요.';
     if (!form.lyrics.value.trim()) fileErrors.lyrics = '가사 전체를 적어 주세요.';
     if (!form.email.value.trim()) fileErrors.email = '이메일을 적어 주세요.';

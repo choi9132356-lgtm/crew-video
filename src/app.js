@@ -52,7 +52,7 @@ export function createApp({ config, drive = createDrive(config), orders = create
   const allowOrder = createRateLimiter(config.rateLimit, 10 * 60 * 1000);
 
   if (typeof drive.acceptChunk === 'function') {
-    app.put('/api/mock-upload/:token', express.raw({ type: () => true, limit: '100mb' }), async (req, res, next) => {
+    app.put('/api/mock-upload/:token', express.raw({ type: () => true, limit: '20mb' }), async (req, res, next) => {
       try {
         const result = await drive.acceptChunk(req.params.token, req.body, req.get('content-range'));
         if (result.range) res.setHeader('Range', result.range);

@@ -54,10 +54,11 @@ test('커버 png는 받고 wav 음원은 거절한다', () => {
   }), prices), (error) => error.fields.audio.includes('형식'));
 });
 
-test('100MB를 넘거나 MP3가 아닌 확장자는 거절한다', () => {
+test('20MB를 넘거나 MP3가 아닌 확장자는 거절한다', () => {
+  assert.equal(LIMITS.audioMaxBytes, 20 * 1024 * 1024);
   assert.throws(() => validateOrder(payload({
     audio: { name: 'inst.mp3', mimeType: 'audio/mpeg', size: LIMITS.audioMaxBytes + 1 },
-  }), prices), (error) => error.fields.audio.includes('100MB'));
+  }), prices), (error) => error.fields.audio.includes('20MB'));
   assert.throws(() => validateOrder(payload({
     audio: { name: 'beat.flac', mimeType: 'audio/flac', size: 10 },
   }), prices), (error) => error.fields.audio.includes('형식'));

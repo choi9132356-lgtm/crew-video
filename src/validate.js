@@ -30,7 +30,7 @@ export function normalizeCoverMime(ext) {
   return ext === '.png' ? 'image/png' : 'image/jpeg';
 }
 
-function checkFile(file, { exts, mimes, max, label }) {
+function checkFile(file, { exts, mimes, max, label, oversizeMessage }) {
   if (!file || typeof file !== 'object') return `${label} 파일을 올려 주세요.`;
   const name = String(file.name || '');
   const ext = extensionOf(name);
@@ -40,6 +40,7 @@ function checkFile(file, { exts, mimes, max, label }) {
   if (!mimes.has(mime)) return `${label} 형식을 확인해 주세요.`;
   if (!Number.isFinite(size) || size < 1) return `${label} 파일이 비어 있습니다.`;
   if (size > max) {
+    if (oversizeMessage) return oversizeMessage;
     const mb = Math.round(max / (1024 * 1024));
     return `${label}은 ${mb}MB 이하만 받을 수 있습니다.`;
   }
@@ -62,8 +63,8 @@ export function validateOrder(input, prices) {
   const videoType = clean(input.video_type);
   const addonSquare = input.addon_square === true || input.addon_square === 1 || input.addon_square === 'true' || input.addon_square === '1' || input.addon_square === 'on';
 
-  if (!artistName) errors.artistName = '활동명을 적어 주세요.';
-  else if ([...artistName].length > LIMITS.artistMax) errors.artistName = `활동명은 ${LIMITS.artistMax}자 이하로 적어 주세요.`;
+  if (!artistName) errors.artistName = '아티스트명을 적어 주세요.';
+  else if ([...artistName].length > LIMITS.artistMax) errors.artistName = `아티스트명은 ${LIMITS.artistMax}자 이하로 적어 주세요.`;
 
   if (!songTitle) errors.songTitle = '곡 제목을 적어 주세요.';
   else if ([...songTitle].length > LIMITS.titleMax) errors.songTitle = `곡 제목은 ${LIMITS.titleMax}자 이하로 적어 주세요.`;
@@ -83,6 +84,7 @@ export function validateOrder(input, prices) {
     mimes: AUDIO_MIME,
     max: LIMITS.audioMaxBytes,
     label: '음원',
+    oversizeMessage: '음원 파일은 20MB 이하만 올릴 수 있어요.',
   });
   if (audioError) errors.audio = audioError;
   else if (input.audio && !AUDIO_EXT.has(extensionOf(input.audio.name))) {
