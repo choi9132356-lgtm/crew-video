@@ -54,8 +54,6 @@ function clearErrors() {
 
 function applyPrices() {
   for (const node of document.querySelectorAll('[data-price]')) node.textContent = won(unitPrice);
-  const both = document.querySelector('[data-both]');
-  if (both) both.textContent = won(unitPrice * 2);
 }
 
 async function looksLike(file, kind) {
@@ -63,9 +61,7 @@ async function looksLike(file, kind) {
   if (kind === 'audio') {
     const id3 = buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33;
     const mp3 = buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0;
-    const wav = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
-      && buf[8] === 0x57 && buf[9] === 0x41 && buf[10] === 0x56 && buf[11] === 0x45;
-    return id3 || mp3 || wav;
+    return id3 || mp3;
   }
   const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   const png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
@@ -84,7 +80,7 @@ function bindFile(input, kind) {
   input.addEventListener('change', () => {
     const file = input.files && input.files[0];
     drop.classList.toggle('has-file', Boolean(file));
-    copy.textContent = file ? `${file.name} · ${bytes(file.size)}` : (kind === 'audio' ? 'mp3, wav' : 'jpg, png · 최대 15MB');
+    copy.textContent = file ? `${file.name} · ${bytes(file.size)}` : (kind === 'audio' ? 'mp3' : 'jpg, png · 최대 15MB');
     setFieldError(kind === 'audio' ? 'audio' : 'cover', '');
     const meter = fieldBox(kind === 'audio' ? 'audio' : 'cover').querySelector('.meter');
     meter.hidden = true;
@@ -109,9 +105,9 @@ async function validateFiles() {
   const audio = form.audio.files[0];
   const cover = form.cover.files[0];
   if (!audio) errors.audio = '보컬이 들어간 음원을 올려 주세요.';
-  else if (!['.mp3', '.wav'].includes(extOf(audio.name))) errors.audio = '음원은 mp3 또는 wav만 받을 수 있습니다. MR만 있는 파일도 받을 수 없습니다.';
+  else if (extOf(audio.name) !== '.mp3') errors.audio = '음원은 mp3만 받을 수 있습니다. MR만 있는 파일도 받을 수 없습니다.';
   else if (audio.size > AUDIO_MAX) errors.audio = '음원은 100MB 이하만 받을 수 있습니다.';
-  else if (!(await looksLike(audio, 'audio'))) errors.audio = '이 파일은 mp3나 wav가 아닌 것 같습니다.';
+  else if (!(await looksLike(audio, 'audio'))) errors.audio = '이 파일은 mp3가 아닌 것 같습니다.';
 
   if (!cover) errors.cover = '커버 이미지를 올려 주세요.';
   else if (!['.jpg', '.jpeg', '.png'].includes(extOf(cover.name))) errors.cover = '커버는 jpg 또는 png만 받을 수 있습니다.';
@@ -326,8 +322,6 @@ form.addEventListener('submit', async (event) => {
         artistName: form.artistName.value,
         songTitle: form.songTitle.value,
         email: form.email.value,
-        videoType: new FormData(form).get('videoType'),
-        notes: form.notes.value,
         lyrics: form.lyrics.value,
         fax_number: form.fax_number.value,
         audio: { name: audio.name, mimeType: audio.type, size: audio.size },

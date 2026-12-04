@@ -131,7 +131,6 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         email: orderInput.email,
         videoType: orderInput.videoType,
         videoTypeLabel: orderInput.videoTypeLabel,
-        notes: orderInput.notes,
         lyrics: orderInput.lyrics,
         priceKrw: orderInput.priceKrw,
         currency: 'KRW',

@@ -5,7 +5,6 @@ export const LIMITS = {
   audioMaxBytes: AUDIO_MAX_BYTES,
   coverMaxBytes: COVER_MAX_BYTES,
   lyricsMax: 20000,
-  notesMax: 1000,
   artistMax: 40,
   titleMax: 60,
   emailMax: 120,
@@ -19,9 +18,7 @@ export const FOLDERS = {
 };
 
 export const VIDEO_TYPES = {
-  full: { label: '16:9 풀버전', units: 1 },
-  shorts: { label: '9:16 60초 쇼츠', units: 1 },
-  both: { label: '둘 다 (16:9 풀버전 + 9:16 60초 쇼츠)', units: 2 },
+  full: { label: '16:9 풀버전' },
 };
 
 function positiveInt(value, fallback) {
@@ -111,8 +108,3 @@ export function isAllowedOrigin(origin, config, hostHeader) {
   return false;
 }
 
-export function priceFor(videoType, unitPrice) {
-  const type = VIDEO_TYPES[videoType];
-  if (!type) return null;
-  return unitPrice * type.units;
-}

@@ -8,8 +8,6 @@ function payload(overrides = {}) {
     artistName: '블루필드',
     songTitle: '밤공기',
     email: 'blue@example.com',
-    videoType: 'full',
-    notes: '',
     lyrics: '한 소절',
     audio: { name: 'night.mp3', mimeType: 'audio/mpeg', size: 1200 },
     cover: { name: 'cover.jpg', mimeType: 'image/jpeg', size: 800 },
@@ -17,20 +15,23 @@ function payload(overrides = {}) {
   };
 }
 
-test('둘 다는 편당 가격의 두 배다', () => {
-  const order = validateOrder(payload({ videoType: 'both' }), 3000);
-  assert.equal(order.priceKrw, 6000);
-  assert.equal(order.videoTypeLabel.includes('둘 다'), true);
+test('주문은 16:9 풀버전 한 편이고 가격은 단가 그대로다', () => {
+  const order = validateOrder(payload({ videoType: 'shorts', notes: '무시' }), 3000);
+  assert.equal(order.priceKrw, 3000);
+  assert.equal(order.videoType, 'full');
+  assert.equal(order.videoTypeLabel, '16:9 풀버전');
+  assert.equal(order.notes, undefined);
   assert.equal(order.audio.mimeType, 'audio/mpeg');
 });
 
-test('wav와 png 확장자로 형식을 맞춘다', () => {
+test('커버 png는 받고 wav 음원은 거절한다', () => {
   const order = validateOrder(payload({
-    audio: { name: 'vocal.wav', mimeType: '', size: 10 },
     cover: { name: 'art.png', mimeType: 'application/octet-stream', size: 10 },
   }), 3000);
-  assert.equal(order.audio.mimeType, 'audio/wav');
   assert.equal(order.cover.mimeType, 'image/png');
+  assert.throws(() => validateOrder(payload({
+    audio: { name: 'vocal.wav', mimeType: 'audio/wav', size: 10 },
+  }), 3000), (error) => error.fields.audio.includes('형식'));
 });
 
 test('100MB를 넘거나 MR이 아닌 다른 확장자는 거절한다', () => {
