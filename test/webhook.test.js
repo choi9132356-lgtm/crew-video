@@ -25,6 +25,9 @@ function orderBody(overrides = {}) {
     songTitle: '밤공기',
     email: 'blue@example.com',
     lyrics: '한 소절',
+    video_type: 'typography',
+    addon_square: true,
+    price_total: 1,
     fax_number: '',
     audio: { name: 'song.mp3', mimeType: 'audio/mpeg', size: 8 },
     cover: { name: 'cover.png', mimeType: 'image/png', size: 4 },
@@ -39,7 +42,8 @@ async function boot(overrides) {
     GOOGLE_AUTH_MODE: 'mock',
     MOCK_DRIVE_DIR: dir,
     DAILY_ORDER_CAP: '5',
-    PRICE_KRW: '3000',
+    PRICE_KRW: '3500',
+    ADDON_SQUARE_KRW: '1500',
     BANK_NAME: '카카오뱅크',
     BANK_ACCOUNT: '3333-00-0000000',
     BANK_HOLDER: '크루다에라',
@@ -145,13 +149,19 @@ test('접수 완료만 서명된 웹훅을 보내고 실패해도 고객 응답�
     assert.equal(payload.artistName, '블루필드');
     assert.equal(payload.songTitle, '밤공기');
     assert.equal(payload.email, 'blue@example.com');
-    assert.equal(payload.priceKrw, 3000);
-    assert.equal(payload.videoTypeLabel, '16:9 풀버전');
+    assert.equal(payload.priceKrw, 5000);
+    assert.equal(payload.videoTypeLabel, '타이포그래피형 · 16:9 풀버전 + 1:1 정사각형');
+    assert.equal(payload.video_type, 'typography');
+    assert.equal(payload.addon_square, true);
+    assert.equal(payload.price_base, 3500);
+    assert.equal(payload.price_addon, 1500);
+    assert.equal(payload.price_total, 5000);
     assert.equal(payload.folderName, first.receipt.folderName);
     assert.equal(payload.folderId, first.created.folderId);
     assert.match(payload.createdAt, /\+09:00$/);
     assert.deepEqual(Object.keys(payload), [
       'orderId', 'artistName', 'songTitle', 'email', 'priceKrw', 'videoTypeLabel', 'folderName', 'folderId', 'createdAt',
+      'video_type', 'addon_square', 'price_base', 'price_addon', 'price_total',
     ]);
     const match = /^t=(\d+),v1=([0-9a-f]+)$/.exec(hit.signature || '');
     assert.ok(match, hit.signature);

@@ -1,6 +1,6 @@
 # 크루다에라 가사 영상 주문
 
-인스타그램으로 들어온 아티스트가 **16:9 풀버전 가사 영상**을 주문하는 페이지입니다. 한 편 3,000원입니다.
+인스타그램으로 들어온 아티스트가 **16:9 풀버전 가사 영상**을 주문하는 페이지입니다. 기본 3,500원이고, 플레이어형과 타이포그래피형 중 하나를 고릅니다. 쇼츠/릴스용 1:1 정사각형을 더하면 1,500원이 붙습니다.
 
 이 사이트는 주문만 받습니다. 영상을 만들거나 음원을 서버에 저장하지 않습니다. 음원과 커버는 주문자 브라우저에서 **구글 드라이브로 바로** 올라갑니다. Railway는 페이지와 짧은 API만 담당합니다.
 
@@ -70,9 +70,14 @@ CREW DA ERA 가사영상/
   "songTitle": "밤공기",
   "email": "blue@example.com",
   "videoType": "full",
-  "videoTypeLabel": "16:9 풀버전",
+  "videoTypeLabel": "플레이어형 · 16:9 풀버전 + 1:1 정사각형",
+  "video_type": "player",
+  "addon_square": true,
+  "price_base": 3500,
+  "price_addon": 1500,
+  "price_total": 5000,
   "lyrics": "가사 전문",
-  "priceKrw": 3000,
+  "priceKrw": 5000,
   "currency": "KRW",
   "paymentMethod": "bank_transfer",
   "folderName": "20261204_블루필드_밤공기",
@@ -84,7 +89,7 @@ CREW DA ERA 가사영상/
 }
 ```
 
-모든 주문은 16:9 풀버전입니다. `videoType`은 `full`, `videoTypeLabel`은 `16:9 풀버전`으로 저장합니다. `status`는 파일을 올리는 동안 `업로드중`, 주문이 끝나면 `접수`입니다. 가격은 환경 변수 `PRICE_KRW`(기본 3000)입니다.
+기본 영상은 16:9 풀버전입니다. `videoType`은 `full`로 둡니다. `video_type`은 `player`(플레이어형) 또는 `typography`(타이포그래피형)입니다. `addon_square`가 참이면 1:1 정사각형이 추가되고 `price_addon`이 붙습니다. `priceKrw`와 `price_total`은 서버가 계산한 합계입니다. 고객이 보낸 금액은 쓰지 않습니다. `status`는 파일을 올리는 동안 `업로드중`, 주문이 끝나면 `접수`입니다. 기본 가격은 `PRICE_KRW`(기본 3500), 추가 금액은 `ADDON_SQUARE_KRW`(기본 1500)입니다.
 
 ## 왜 서비스 계정이 아닌가
 
@@ -155,7 +160,8 @@ npm run auth
 | `GOOGLE_REFRESH_TOKEN` | `npm run auth`가 출력한 토큰 |
 | `DRIVE_ROOT_FOLDER_ID` | 첫 배포 때는 비워 둡니다. 폴더가 생긴 뒤 채웁니다. |
 | `DAILY_ORDER_CAP` | `5` |
-| `PRICE_KRW` | `3000` |
+| `PRICE_KRW` | `3500` |
+| `ADDON_SQUARE_KRW` | `1500` |
 | `BANK_NAME` | 실제 은행 이름 |
 | `BANK_ACCOUNT` | 실제 계좌 |
 | `BANK_HOLDER` | 예금주 |
@@ -249,7 +255,8 @@ npm test
 | `DRIVE_SHARED_DRIVE_ID` | 공유 드라이브 ID. 서비스 계정일 때 필수 |
 | `DRIVE_ROOT_FOLDER_ID` | 앱이 만든 루트 폴더 ID |
 | `DAILY_ORDER_CAP` | 하루 접수 상한. 기본 5 |
-| `PRICE_KRW` | 16:9 풀버전 1편 가격. 기본 3000 |
+| `PRICE_KRW` | 16:9 풀버전 기본 가격. 기본 3500 |
+| `ADDON_SQUARE_KRW` | 1:1 정사각형 추가 금액. 기본 1500 |
 | `BANK_NAME` | 은행 |
 | `BANK_ACCOUNT` | 계좌 |
 | `BANK_HOLDER` | 예금주 |
@@ -262,7 +269,7 @@ npm test
 
 접수가 처음 끝나면 `ORDER_WEBHOOK_URL`로 JSON을 보냅니다. 취소된 주문과, 이미 접수된 주문을 다시 확인하는 요청에는 보내지 않습니다. 알림은 약 5초 안에 끝나며, 실패해도 고객 화면은 성공으로 남습니다.
 
-본문은 `orderId`, `artistName`, `songTitle`, `email`, `priceKrw`, `videoTypeLabel`, `folderName`, `folderId`, `createdAt` 입니다. `Content-Type`은 `application/json`입니다. 비밀이 있으면 헤더는 `X-Order-Signature: t=<unix초>,v1=<hex>` 입니다. `v1`은 `HMAC-SHA256`으로 `${t}.${본문}`을 서명하고, 키는 `ORDER_WEBHOOK_SECRET`의 UTF-8 바이트입니다. Bearer 헤더는 쓰지 않습니다.
+본문은 `orderId`, `artistName`, `songTitle`, `email`, `priceKrw`, `videoTypeLabel`, `folderName`, `folderId`, `createdAt`, `video_type`, `addon_square`, `price_base`, `price_addon`, `price_total` 입니다. `priceKrw`와 `price_total`은 같은 합계입니다. `Content-Type`은 `application/json`입니다. 비밀이 있으면 헤더는 `X-Order-Signature: t=<unix초>,v1=<hex>` 입니다. `v1`은 `HMAC-SHA256`으로 `${t}.${본문}`을 서명하고, 키는 `ORDER_WEBHOOK_SECRET`의 UTF-8 바이트입니다. Bearer 헤더는 쓰지 않습니다.
 
 서비스 계정 JSON은 한 줄 base64가 넣기 쉽습니다.
 

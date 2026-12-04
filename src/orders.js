@@ -26,6 +26,11 @@ function receiptOf(order, bank) {
     email: order.email,
     videoType: order.videoType,
     videoTypeLabel: order.videoTypeLabel,
+    video_type: order.video_type,
+    addon_square: order.addon_square,
+    price_base: order.price_base,
+    price_addon: order.price_addon,
+    price_total: order.price_total,
     priceKrw: order.priceKrw,
     folderName: order.folderName,
     bank,
@@ -58,6 +63,7 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         cap: config.dailyCap,
         date: stamp.date,
         priceKrw: config.priceKrw,
+        addonSquareKrw: config.addonSquareKrw,
         mock: config.authMode === 'mock',
       };
       try {
@@ -90,7 +96,10 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       if (String(input?.fax_number || '').trim()) {
         throw httpError('주문 내용을 다시 확인해 주세요.', 'validation', 400);
       }
-      const orderInput = validateOrder(input, config.priceKrw);
+      const orderInput = validateOrder(input, {
+        priceKrw: config.priceKrw,
+        addonSquareKrw: config.addonSquareKrw,
+      });
       const stamp = seoulStamp(now());
       const folders = await layout();
       const existing = await todayFolders(drive, folders, stamp.date);
@@ -132,6 +141,11 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         email: orderInput.email,
         videoType: orderInput.videoType,
         videoTypeLabel: orderInput.videoTypeLabel,
+        video_type: orderInput.video_type,
+        addon_square: orderInput.addon_square,
+        price_base: orderInput.price_base,
+        price_addon: orderInput.price_addon,
+        price_total: orderInput.price_total,
         lyrics: orderInput.lyrics,
         priceKrw: orderInput.priceKrw,
         currency: 'KRW',

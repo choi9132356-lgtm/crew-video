@@ -1,4 +1,4 @@
-import { LIMITS, VIDEO_TYPES } from './config.js';
+import { LIMITS, VIDEO_STYLES } from './config.js';
 import { extensionOf } from './names.js';
 
 const AUDIO_EXT = new Set(['.mp3']);
@@ -46,12 +46,21 @@ function checkFile(file, { exts, mimes, max, label }) {
   return null;
 }
 
-export function validateOrder(input, unitPrice) {
+function styleLabel(videoType, addonSquare) {
+  const name = VIDEO_STYLES[videoType].label;
+  return addonSquare
+    ? `${name} · 16:9 풀버전 + 1:1 정사각형`
+    : `${name} · 16:9 풀버전`;
+}
+
+export function validateOrder(input, prices) {
   const errors = {};
   const artistName = clean(input.artistName);
   const songTitle = clean(input.songTitle);
   const email = clean(input.email);
   const lyrics = clean(input.lyrics);
+  const videoType = clean(input.video_type);
+  const addonSquare = input.addon_square === true || input.addon_square === 1 || input.addon_square === 'true' || input.addon_square === '1' || input.addon_square === 'on';
 
   if (!artistName) errors.artistName = '활동명을 적어 주세요.';
   else if ([...artistName].length > LIMITS.artistMax) errors.artistName = `활동명은 ${LIMITS.artistMax}자 이하로 적어 주세요.`;
@@ -63,6 +72,8 @@ export function validateOrder(input, unitPrice) {
   else if (email.length > LIMITS.emailMax || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = '이메일 형식을 확인해 주세요.';
   }
+
+  if (!VIDEO_STYLES[videoType]) errors.video_type = '영상 종류를 골라 주세요.';
 
   if (!lyrics) errors.lyrics = '가사 전체를 적어 주세요.';
   else if ([...lyrics].length > LIMITS.lyricsMax) errors.lyrics = `가사는 ${LIMITS.lyricsMax}자 이하로 적어 주세요.`;
@@ -95,14 +106,22 @@ export function validateOrder(input, unitPrice) {
   }
 
   const coverExt = extensionOf(input.cover.name);
+  const priceBase = prices.priceKrw;
+  const priceAddon = addonSquare ? prices.addonSquareKrw : 0;
+  const priceTotal = priceBase + priceAddon;
   return {
     artistName,
     songTitle,
     email,
     videoType: 'full',
-    videoTypeLabel: VIDEO_TYPES.full.label,
+    videoTypeLabel: styleLabel(videoType, addonSquare),
+    video_type: videoType,
+    addon_square: addonSquare,
+    price_base: priceBase,
+    price_addon: priceAddon,
+    price_total: priceTotal,
     lyrics,
-    priceKrw: unitPrice,
+    priceKrw: priceTotal,
     audio: {
       name: String(input.audio.name),
       mimeType: normalizeAudioMime(),

@@ -10,7 +10,8 @@ const success = document.querySelector('#success');
 const alertBox = document.querySelector('#form-alert');
 const mockBanner = document.querySelector('#mock-banner');
 
-let unitPrice = 3000;
+let unitPrice = 3500;
+let addonPrice = 1500;
 let pending = null;
 
 function won(amount) {
@@ -52,9 +53,19 @@ function clearErrors() {
   }
 }
 
+function currentTotal() {
+  const addon = document.querySelector('#addon_square')?.checked;
+  return unitPrice + (addon ? addonPrice : 0);
+}
+
 function applyPrices() {
   for (const node of document.querySelectorAll('[data-price]')) node.textContent = won(unitPrice);
+  for (const node of document.querySelectorAll('[data-addon]')) node.textContent = `+${won(addonPrice)}`;
+  const total = document.querySelector('#price-total');
+  if (total) total.textContent = won(currentTotal());
 }
+
+document.querySelector('#addon_square').addEventListener('change', applyPrices);
 
 async function looksLike(file, kind) {
   const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
@@ -213,7 +224,14 @@ function showSuccess(receipt) {
   document.querySelector('#s-id').textContent = receipt.orderId;
   document.querySelector('#s-song').textContent = `${receipt.artistName} — ${receipt.songTitle}`;
   document.querySelector('#s-video').textContent = receipt.videoTypeLabel;
-  document.querySelector('#s-price').textContent = won(receipt.priceKrw);
+  document.querySelector('#s-price').textContent = won(receipt.price_total ?? receipt.priceKrw);
+  const breakdown = document.querySelector('#s-breakdown');
+  if (breakdown) {
+    const base = won(receipt.price_base ?? receipt.priceKrw);
+    breakdown.textContent = receipt.addon_square
+      ? `16:9 풀버전 ${base} + 1:1 정사각형 ${won(receipt.price_addon || 0)}`
+      : `16:9 풀버전 ${base}`;
+  }
   const bank = receipt.bank || {};
   const hasAccount = Boolean(bank.account);
   document.querySelector('#s-bank').textContent = bank.bankName || '계좌 확인 필요';
@@ -244,6 +262,7 @@ async function loadStatus() {
     const response = await fetch('/api/status');
     const status = await response.json();
     unitPrice = status.priceKrw || unitPrice;
+    addonPrice = Number.isFinite(status.addonSquareKrw) ? status.addonSquareKrw : addonPrice;
     applyPrices();
     const capNode = document.querySelector('[data-cap]');
     if (capNode) capNode.textContent = String(status.cap);
@@ -306,6 +325,7 @@ form.addEventListener('submit', async (event) => {
     if (!form.songTitle.value.trim()) fileErrors.songTitle = '곡 제목을 적어 주세요.';
     if (!form.lyrics.value.trim()) fileErrors.lyrics = '가사 전체를 적어 주세요.';
     if (!form.email.value.trim()) fileErrors.email = '이메일을 적어 주세요.';
+    if (!new FormData(form).get('video_type')) fileErrors.video_type = '영상 종류를 골라 주세요.';
     if (Object.keys(fileErrors).length) {
       for (const [name, message] of Object.entries(fileErrors)) setFieldError(name, message);
       fieldBox(Object.keys(fileErrors)[0]).scrollIntoView({ block: 'center' });
@@ -323,6 +343,8 @@ form.addEventListener('submit', async (event) => {
         songTitle: form.songTitle.value,
         email: form.email.value,
         lyrics: form.lyrics.value,
+        video_type: new FormData(form).get('video_type'),
+        addon_square: form.addon_square.checked,
         fax_number: form.fax_number.value,
         audio: { name: audio.name, mimeType: audio.type, size: audio.size },
         cover: { name: cover.name, mimeType: cover.type, size: cover.size },
