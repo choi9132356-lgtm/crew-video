@@ -50,52 +50,6 @@
 
       <form id="form" hidden novalidate>
         <h2>주문</h2>
-        <p class="form-note">음원과 커버는 이 사이트를 거치지 않고 구글 드라이브로 바로 올라갑니다.</p>
-
-        <div class="field" data-field="artistName">
-          <label for="artistName">활동명</label>
-          <input id="artistName" name="artistName" maxlength="40" autocomplete="nickname" required>
-          <p class="error"></p>
-        </div>
-
-        <div class="field" data-field="songTitle">
-          <label for="songTitle">곡 제목</label>
-          <input id="songTitle" name="songTitle" maxlength="60" required>
-          <p class="error"></p>
-        </div>
-
-        <div class="field" data-field="audio">
-          <label for="audio">보컬이 포함된 음원</label>
-          <p class="callout">반주만 있는 MR은 사용할 수 없습니다. 가사 타이밍을 목소리에 맞추기 때문에, 보컬이 들어간 mp3가 필요합니다. 최대 100MB.</p>
-          <label class="drop">
-            <input id="audio" name="audio" type="file" accept=".mp3,audio/mpeg">
-            <span class="drop-copy"><strong>음원 고르기</strong><small>mp3</small></span>
-          </label>
-          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="음원 업로드">
-            <div></div>
-          </div>
-          <p class="meter-label"></p>
-          <p class="error"></p>
-        </div>
-
-        <div class="field" data-field="cover">
-          <label for="cover">커버 이미지</label>
-          <label class="drop">
-            <input id="cover" name="cover" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
-            <span class="drop-copy"><strong>커버 고르기</strong><small>jpg, png · 최대 15MB</small></span>
-          </label>
-          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="커버 업로드">
-            <div></div>
-          </div>
-          <p class="meter-label"></p>
-          <p class="error"></p>
-        </div>
-
-        <div class="field" data-field="lyrics">
-          <label for="lyrics">가사 전문</label>
-          <textarea id="lyrics" name="lyrics" rows="8" required placeholder="가사 전체를 붙여 넣어 주세요."></textarea>
-          <p class="error"></p>
-        </div>
 
         <fieldset class="field type-grid" data-field="video_type">
           <legend>영상 종류</legend>
@@ -130,6 +84,53 @@
 
         <p class="total">합계 <strong id="price-total">3,500원</strong></p>
 
+        <p class="form-note">음원과 커버는 이 사이트를 거치지 않고 구글 드라이브로 바로 올라갑니다.</p>
+
+        <div class="field" data-field="artistName">
+          <label for="artistName">아티스트명</label>
+          <input id="artistName" name="artistName" maxlength="40" autocomplete="nickname" required>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="songTitle">
+          <label for="songTitle">곡 제목</label>
+          <input id="songTitle" name="songTitle" maxlength="60" required>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="audio">
+          <label for="audio">보컬이 포함된 음원</label>
+          <p class="callout">반주만 있는 MR은 사용할 수 없습니다. 가사 타이밍을 목소리에 맞추기 때문에, 보컬이 들어간 mp3가 필요합니다. 최대 20MB.</p>
+          <label class="drop">
+            <input id="audio" name="audio" type="file" accept=".mp3,audio/mpeg">
+            <span class="drop-copy"><strong>음원 고르기</strong><small>mp3</small></span>
+          </label>
+          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="음원 업로드">
+            <div></div>
+          </div>
+          <p class="meter-label"></p>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="cover">
+          <label for="cover">커버 이미지</label>
+          <label class="drop">
+            <input id="cover" name="cover" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <span class="drop-copy"><strong>커버 고르기</strong><small>jpg, png · 최대 15MB</small></span>
+          </label>
+          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="커버 업로드">
+            <div></div>
+          </div>
+          <p class="meter-label"></p>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="lyrics">
+          <label for="lyrics">가사 전문</label>
+          <textarea id="lyrics" name="lyrics" rows="8" required placeholder="가사 전체를 붙여 넣어 주세요."></textarea>
+          <p class="error"></p>
+        </div>
+
         <div class="field" data-field="email">
           <label for="email">이메일</label>
           <input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
@@ -161,7 +162,7 @@
           <div><dt>예금주</dt><dd id="s-holder"></dd></div>
         </dl>
         <p class="fine" id="s-memo"></p>
-        <p class="fine">입금자명은 활동명과 같게 해 주세요. 확인이 빨라집니다.</p>
+        <p class="fine">입금자명은 아티스트명과 같게 해 주세요. 확인이 빨라집니다.</p>
       </section>
     </main>
     <footer class="site-footer">

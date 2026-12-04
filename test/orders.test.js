@@ -270,7 +270,7 @@ test('개인정보처리방침이 열리고 주문 화면에서 연결된다', a
     assert.match(privacy.headers.get('content-type') || '', /html/);
     const html = await privacy.text();
     assert.match(html, /개인정보처리방침/);
-    assert.match(html, /활동명/);
+    assert.match(html, /아티스트명/);
     assert.match(html, /choi9132@gmail.com/);
     assert.match(html, /CREW DA ERA/);
     assert.match(html, /구글 드라이브/);
