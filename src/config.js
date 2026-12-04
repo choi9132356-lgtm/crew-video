@@ -17,8 +17,15 @@ export const FOLDERS = {
   done: '완성',
 };
 
-export const VIDEO_TYPES = {
-  full: { label: '16:9 풀버전' },
+export const VIDEO_STYLES = {
+  player: {
+    label: '플레이어형',
+    description: '커버와 CD, 재생 버튼, 가사가 함께 흘러가는 뮤직 플레이어 영상',
+  },
+  typography: {
+    label: '타이포그래피형',
+    description: '커버 위로 가사 글자가 움직이는 타이포그래피 영상',
+  },
 };
 
 function positiveInt(value, fallback) {
@@ -48,7 +55,8 @@ export function loadConfig(env = process.env) {
     rootFolderId: (env.DRIVE_ROOT_FOLDER_ID || '').trim(),
     sharedDriveId: (env.DRIVE_SHARED_DRIVE_ID || '').trim(),
     dailyCap: positiveInt(env.DAILY_ORDER_CAP, 5),
-    priceKrw: positiveInt(env.PRICE_KRW, 3000),
+    priceKrw: positiveInt(env.PRICE_KRW, 3500),
+    addonSquareKrw: positiveInt(env.ADDON_SQUARE_KRW, 1500),
     bank: {
       bankName: env.BANK_NAME || '',
       account: env.BANK_ACCOUNT || '',

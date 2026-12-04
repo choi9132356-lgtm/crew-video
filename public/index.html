@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070708">
   <title>가사 영상 주문 · CREW DA ERA</title>
-  <meta name="description" content="크루다에라 16:9 풀버전 가사 영상 주문. 보컬이 들어간 mp3로 만듭니다. 한 편 3,000원.">
+  <meta name="description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형 또는 타이포그래피형. 기본 3,500원.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,10 +21,10 @@
         <span class="latin">CREW DA ERA</span>
         <span class="ko">크루다에라</span>
       </h1>
-      <p class="lede">보컬이 들어간 음원으로 가사 영상을 만듭니다. 한 편 <strong data-price>3,000원</strong>, 입금이 확인되면 보통 2시간 안에 끝납니다.</p>
+      <p class="lede">보컬이 들어간 음원으로 16:9 풀버전 가사 영상을 만듭니다. 기본 <strong data-price>3,500원</strong>, 입금이 확인되면 보통 2시간 안에 끝납니다.</p>
       <ul class="facts">
-        <li><b data-price>3,000원</b><span>1편</span></li>
-        <li><b>16:9</b><span>풀버전 가사 영상</span></li>
+        <li><b data-price>3,500원</b><span>16:9 기본</span></li>
+        <li><b>플레이어 · 타이포</b><span>영상 종류를 고르세요</span></li>
         <li><b>하루 <span data-cap>5</span>팀</b><span data-remaining>자리 확인 중</span></li>
       </ul>
       <p class="links">
@@ -97,6 +97,39 @@
           <p class="error"></p>
         </div>
 
+        <fieldset class="field" data-field="video_type">
+          <legend>영상 종류</legend>
+          <label class="choice type-card">
+            <input type="radio" name="video_type" value="player">
+            <span class="thumb thumb-player" aria-hidden="true"></span>
+            <span class="type-copy">
+              <b>플레이어형</b>
+              <small>커버와 CD, 재생 버튼, 가사가 함께 흘러가는 뮤직 플레이어 영상</small>
+            </span>
+          </label>
+          <label class="choice type-card">
+            <input type="radio" name="video_type" value="typography">
+            <span class="thumb thumb-type" aria-hidden="true"></span>
+            <span class="type-copy">
+              <b>타이포그래피형</b>
+              <small>커버 위로 가사 글자가 움직이는 타이포그래피 영상</small>
+            </span>
+          </label>
+          <p class="error"></p>
+        </fieldset>
+
+        <div class="field" data-field="addon_square">
+          <label class="choice addon">
+            <input type="checkbox" id="addon_square" name="addon_square">
+            <span class="type-copy">
+              <b>쇼츠/릴스용 1:1 정사각형(1080×1080) 풀버전 추가 <span data-addon>+1,500원</span></b>
+              <small>쇼츠·릴스용은 곡 전체 길이로 제공돼요. 3분이 넘는 곡은 필요한 부분만 직접 잘라서 사용해 주세요.</small>
+            </span>
+          </label>
+        </div>
+
+        <p class="total">합계 <strong id="price-total">3,500원</strong></p>
+
         <div class="field" data-field="email">
           <label for="email">이메일</label>
           <input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
@@ -122,6 +155,7 @@
           <div><dt>곡</dt><dd id="s-song"></dd></div>
           <div><dt>영상</dt><dd id="s-video"></dd></div>
           <div><dt>금액</dt><dd id="s-price"></dd></div>
+          <div><dt>내역</dt><dd id="s-breakdown"></dd></div>
           <div><dt>은행</dt><dd id="s-bank"></dd></div>
           <div><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
           <div><dt>예금주</dt><dd id="s-holder"></dd></div>

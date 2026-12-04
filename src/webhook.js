@@ -21,6 +21,11 @@ export function orderWebhookPayload(order, folderId) {
     folderName: order.folderName,
     folderId,
     createdAt: order.createdAt,
+    video_type: order.video_type,
+    addon_square: order.addon_square,
+    price_base: order.price_base,
+    price_addon: order.price_addon,
+    price_total: order.price_total,
   };
 }
 
