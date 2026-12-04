@@ -1,0 +1,375 @@
+const CHUNK = 8 * 1024 * 1024;
+const AUDIO_MAX = 100 * 1024 * 1024;
+const COVER_MAX = 15 * 1024 * 1024;
+
+const form = document.querySelector('#form');
+const loading = document.querySelector('#loading');
+const closed = document.querySelector('#closed');
+const setup = document.querySelector('#setup');
+const success = document.querySelector('#success');
+const alertBox = document.querySelector('#form-alert');
+const mockBanner = document.querySelector('#mock-banner');
+
+let unitPrice = 3000;
+let pending = null;
+
+function won(amount) {
+  return `${new Intl.NumberFormat('ko-KR').format(amount)}원`;
+}
+
+function bytes(size) {
+  if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))}KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)}MB`;
+}
+
+function show(view) {
+  loading.hidden = view !== 'loading';
+  closed.hidden = view !== 'closed';
+  setup.hidden = view !== 'setup';
+  form.hidden = view !== 'form';
+  success.hidden = view !== 'success';
+}
+
+function fieldBox(name) {
+  return form.querySelector(`[data-field="${name}"]`);
+}
+
+function setFieldError(name, message) {
+  const box = fieldBox(name);
+  if (!box) return;
+  box.classList.toggle('invalid', Boolean(message));
+  const slot = box.querySelector('.error');
+  if (slot) slot.textContent = message || '';
+}
+
+function clearErrors() {
+  alertBox.hidden = true;
+  alertBox.textContent = '';
+  for (const box of form.querySelectorAll('[data-field]')) {
+    box.classList.remove('invalid');
+    const slot = box.querySelector('.error');
+    if (slot) slot.textContent = '';
+  }
+}
+
+function applyPrices() {
+  for (const node of document.querySelectorAll('[data-price]')) node.textContent = won(unitPrice);
+  const both = document.querySelector('[data-both]');
+  if (both) both.textContent = won(unitPrice * 2);
+}
+
+async function looksLike(file, kind) {
+  const buf = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (kind === 'audio') {
+    const id3 = buf[0] === 0x49 && buf[1] === 0x44 && buf[2] === 0x33;
+    const mp3 = buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0;
+    const wav = buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
+      && buf[8] === 0x57 && buf[9] === 0x41 && buf[10] === 0x56 && buf[11] === 0x45;
+    return id3 || mp3 || wav;
+  }
+  const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const png = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  return jpg || png;
+}
+
+function extOf(name) {
+  const base = String(name || '').split(/[/\\]/).pop() || '';
+  const dot = base.lastIndexOf('.');
+  return dot > 0 ? base.slice(dot).toLowerCase() : '';
+}
+
+function bindFile(input, kind) {
+  const drop = input.closest('.drop');
+  const copy = drop.querySelector('small');
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    drop.classList.toggle('has-file', Boolean(file));
+    copy.textContent = file ? `${file.name} · ${bytes(file.size)}` : (kind === 'audio' ? 'mp3, wav' : 'jpg, png · 최대 15MB');
+    setFieldError(kind === 'audio' ? 'audio' : 'cover', '');
+    const meter = fieldBox(kind === 'audio' ? 'audio' : 'cover').querySelector('.meter');
+    meter.hidden = true;
+    meter.querySelector('div').style.width = '0%';
+    fieldBox(kind === 'audio' ? 'audio' : 'cover').querySelector('.meter-label').textContent = '';
+  });
+}
+
+bindFile(form.audio, 'audio');
+bindFile(form.cover, 'cover');
+
+for (const input of form.querySelectorAll('input, textarea')) {
+  input.addEventListener('input', () => {
+    const box = input.closest('[data-field]');
+    if (!box) return;
+    setFieldError(box.dataset.field, '');
+  });
+}
+
+async function validateFiles() {
+  const errors = {};
+  const audio = form.audio.files[0];
+  const cover = form.cover.files[0];
+  if (!audio) errors.audio = '보컬이 들어간 음원을 올려 주세요.';
+  else if (!['.mp3', '.wav'].includes(extOf(audio.name))) errors.audio = '음원은 mp3 또는 wav만 받을 수 있습니다. MR만 있는 파일도 받을 수 없습니다.';
+  else if (audio.size > AUDIO_MAX) errors.audio = '음원은 100MB 이하만 받을 수 있습니다.';
+  else if (!(await looksLike(audio, 'audio'))) errors.audio = '이 파일은 mp3나 wav가 아닌 것 같습니다.';
+
+  if (!cover) errors.cover = '커버 이미지를 올려 주세요.';
+  else if (!['.jpg', '.jpeg', '.png'].includes(extOf(cover.name))) errors.cover = '커버는 jpg 또는 png만 받을 수 있습니다.';
+  else if (cover.size > COVER_MAX) errors.cover = '커버는 15MB 이하만 받을 수 있습니다.';
+  else if (!(await looksLike(cover, 'cover'))) errors.cover = '이 파일은 jpg나 png가 아닌 것 같습니다.';
+  return errors;
+}
+
+function putChunk(url, blob, mimeType, start, end, total, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    xhr.setRequestHeader('Content-Type', mimeType);
+    xhr.setRequestHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded);
+    };
+    xhr.onload = () => resolve(xhr.status);
+    xhr.onerror = () => reject(Object.assign(new Error('network'), { network: true }));
+    xhr.send(blob);
+  });
+}
+
+async function uploadToSession(url, file, mimeType, onProgress) {
+  let offset = 0;
+  while (offset < file.size) {
+    const end = Math.min(offset + CHUNK, file.size) - 1;
+    let status = 0;
+    let lastError = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        status = await putChunk(url, file.slice(offset, end + 1), mimeType, offset, end, file.size, (loaded) => {
+          onProgress((offset + loaded) / file.size);
+        });
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (lastError) throw lastError;
+    if (status === 200 || status === 201) {
+      onProgress(1);
+      return;
+    }
+    if (status !== 308) {
+      throw Object.assign(new Error(`upload ${status}`), { status });
+    }
+    offset = end + 1;
+    onProgress(Math.min(1, offset / file.size));
+  }
+}
+
+function setProgress(name, ratio, label) {
+  const box = fieldBox(name);
+  const meter = box.querySelector('.meter');
+  const text = box.querySelector('.meter-label');
+  meter.hidden = false;
+  const percent = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+  meter.querySelector('div').style.width = `${percent}%`;
+  meter.setAttribute('aria-valuenow', String(percent));
+  text.textContent = label;
+}
+
+async function abortPending() {
+  if (!pending || pending.done) return;
+  const body = JSON.stringify({ orderId: pending.orderId, folderId: pending.folderId });
+  try {
+    await fetch('/api/orders/abort', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+      keepalive: true,
+    });
+  } catch {
+    // The slot is freed when the folder is deleted. A failed abort still leaves the form usable.
+  }
+  pending = null;
+}
+
+window.addEventListener('pagehide', () => {
+  if (!pending || pending.done) return;
+  fetch('/api/orders/abort', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ orderId: pending.orderId, folderId: pending.folderId }),
+    keepalive: true,
+  });
+});
+
+async function refreshRemaining() {
+  try {
+    const status = await (await fetch('/api/status')).json();
+    const remaining = document.querySelector('[data-remaining]');
+    if (!remaining || !status.configured) return;
+    remaining.textContent = status.open ? `오늘 ${status.remaining}팀 남음` : '오늘 마감';
+  } catch {
+    // The receipt is already on screen. The count refreshes on the next visit.
+  }
+}
+
+function showSuccess(receipt) {
+  document.querySelector('#s-id').textContent = receipt.orderId;
+  document.querySelector('#s-song').textContent = `${receipt.artistName} — ${receipt.songTitle}`;
+  document.querySelector('#s-video').textContent = receipt.videoTypeLabel;
+  document.querySelector('#s-price').textContent = won(receipt.priceKrw);
+  const bank = receipt.bank || {};
+  const hasAccount = Boolean(bank.account);
+  document.querySelector('#s-bank').textContent = bank.bankName || '계좌 확인 필요';
+  document.querySelector('#s-account').textContent = hasAccount ? bank.account : '운영자에게 문의해 주세요';
+  document.querySelector('#s-holder').textContent = bank.holder || '';
+  document.querySelector('#copy').hidden = !hasAccount;
+  document.querySelector('#s-memo').textContent = hasAccount
+    ? `입금 메모에 주문번호 ${receipt.orderId} 를 적어 주세요.`
+    : '계좌가 아직 설정되지 않았습니다. 인스타그램으로 문의해 주세요.';
+  show('success');
+  refreshRemaining();
+  success.scrollIntoView({ block: 'start' });
+}
+
+document.querySelector('#copy').addEventListener('click', async () => {
+  const account = document.querySelector('#s-account').textContent;
+  try {
+    await navigator.clipboard.writeText(account);
+    document.querySelector('#copy').textContent = '복사됨';
+  } catch {
+    document.querySelector('#copy').textContent = account;
+  }
+});
+
+async function loadStatus() {
+  show('loading');
+  try {
+    const response = await fetch('/api/status');
+    const status = await response.json();
+    unitPrice = status.priceKrw || unitPrice;
+    applyPrices();
+    const capNode = document.querySelector('[data-cap]');
+    if (capNode) capNode.textContent = String(status.cap);
+    const remaining = document.querySelector('[data-remaining]');
+    mockBanner.hidden = !status.mock;
+    if (!status.configured) {
+      document.querySelector('#setup-copy').textContent = status.message || '잠시 후 다시 열어 주세요.';
+      show('setup');
+      return;
+    }
+    if (!status.open) {
+      document.querySelector('#closed-copy').textContent = status.cap > 0
+        ? `하루 ${status.cap}팀까지 받습니다. 한국시간으로 날짜가 바뀌면 다시 열립니다.`
+        : '지금은 주문을 받지 않습니다.';
+      if (remaining) remaining.textContent = '오늘 마감';
+      show('closed');
+      return;
+    }
+    if (remaining) remaining.textContent = `오늘 ${status.remaining}팀 남음`;
+    show('form');
+  } catch {
+    document.querySelector('#setup-copy').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
+    show('setup');
+  }
+}
+
+async function finishOrder(submit) {
+  const done = await fetch('/api/orders/complete', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ orderId: pending.orderId, folderId: pending.folderId }),
+  });
+  const receipt = await done.json().catch(() => ({}));
+  if (!done.ok) {
+    alertBox.hidden = false;
+    alertBox.textContent = receipt.message || '파일은 올라갔지만 접수를 마치지 못했어요. 아래 버튼으로 다시 시도해 주세요.';
+    submit.textContent = '접수 다시 시도';
+    return false;
+  }
+  pending.done = true;
+  showSuccess(receipt);
+  return true;
+}
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  clearErrors();
+  const submit = form.querySelector('.submit');
+  submit.disabled = true;
+  const previousLabel = submit.textContent;
+  let keepLabel = false;
+  try {
+    if (pending && !pending.done) {
+      submit.textContent = '접수 마치는 중';
+      keepLabel = !(await finishOrder(submit));
+      return;
+    }
+    const fileErrors = await validateFiles();
+    if (!form.artistName.value.trim()) fileErrors.artistName = '활동명을 적어 주세요.';
+    if (!form.songTitle.value.trim()) fileErrors.songTitle = '곡 제목을 적어 주세요.';
+    if (!form.lyrics.value.trim()) fileErrors.lyrics = '가사 전체를 적어 주세요.';
+    if (!form.email.value.trim()) fileErrors.email = '이메일을 적어 주세요.';
+    if (Object.keys(fileErrors).length) {
+      for (const [name, message] of Object.entries(fileErrors)) setFieldError(name, message);
+      fieldBox(Object.keys(fileErrors)[0]).scrollIntoView({ block: 'center' });
+      return;
+    }
+
+    submit.textContent = '주문 만드는 중';
+    const audio = form.audio.files[0];
+    const cover = form.cover.files[0];
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        artistName: form.artistName.value,
+        songTitle: form.songTitle.value,
+        email: form.email.value,
+        videoType: new FormData(form).get('videoType'),
+        notes: form.notes.value,
+        lyrics: form.lyrics.value,
+        fax_number: form.fax_number.value,
+        audio: { name: audio.name, mimeType: audio.type, size: audio.size },
+        cover: { name: cover.name, mimeType: cover.type, size: cover.size },
+      }),
+    });
+    const created = await response.json().catch(() => ({}));
+    if (response.status === 409 && created.error === 'closed') {
+      show('closed');
+      return;
+    }
+    if (!response.ok) {
+      if (created.fields) {
+        for (const [name, message] of Object.entries(created.fields)) setFieldError(name, message);
+      }
+      alertBox.hidden = false;
+      alertBox.textContent = created.message || '주문을 시작하지 못했어요.';
+      return;
+    }
+
+    pending = { orderId: created.orderId, folderId: created.folderId, done: false };
+    submit.textContent = '파일 보내는 중';
+    try {
+      await uploadToSession(created.uploads.audio.url, audio, created.uploads.audio.mimeType, (ratio) => {
+        setProgress('audio', ratio, `음원 보내는 중 ${Math.round(ratio * 100)}%`);
+      });
+      await uploadToSession(created.uploads.cover.url, cover, created.uploads.cover.mimeType, (ratio) => {
+        setProgress('cover', ratio, `커버 보내는 중 ${Math.round(ratio * 100)}%`);
+      });
+    } catch {
+      await abortPending();
+      alertBox.hidden = false;
+      alertBox.textContent = '파일을 구글 드라이브로 보내지 못했어요. 연결을 확인한 뒤 다시 주문해 주세요.';
+      return;
+    }
+
+    submit.textContent = '접수 마치는 중';
+    keepLabel = !(await finishOrder(submit));
+  } finally {
+    submit.disabled = false;
+    if (!keepLabel) submit.textContent = previousLabel;
+  }
+});
+
+loadStatus();

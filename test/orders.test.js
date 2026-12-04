@@ -1,0 +1,280 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { FOLDERS } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import { createDrive } from '../src/drive/index.js';
+import { seoulStamp } from '../src/seoul.js';
+
+function testConfig(overrides = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cde-'));
+  return loadConfig({
+    NODE_ENV: 'test',
+    GOOGLE_AUTH_MODE: 'mock',
+    MOCK_DRIVE_DIR: dir,
+    DAILY_ORDER_CAP: '5',
+    PRICE_KRW: '3000',
+    BANK_NAME: '카카오뱅크',
+    BANK_ACCOUNT: '3333-00-0000000',
+    BANK_HOLDER: '크루다에라',
+    ORDER_RATE_LIMIT: '100',
+    ...overrides,
+  });
+}
+
+async function boot(overrides = {}) {
+  const config = testConfig(overrides);
+  const drive = createDrive(config);
+  const app = createApp({ config, drive });
+  const server = await new Promise((resolve) => {
+    const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return {
+    config,
+    drive,
+    base,
+    async close() {
+      await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+    },
+  };
+}
+
+function orderBody(overrides = {}) {
+  return {
+    artistName: '블루필드',
+    songTitle: '밤공기',
+    email: 'blue@example.com',
+    videoType: 'both',
+    notes: '후렴을 크게',
+    lyrics: '밤공기가 식기 전에\n한 소절만 더',
+    fax_number: '',
+    audio: { name: 'my song.mp3', mimeType: 'audio/mpeg', size: 32 },
+    cover: { name: 'cover.png', mimeType: 'image/png', size: 16 },
+    ...overrides,
+  };
+}
+
+async function postOrder(base, body = orderBody(), origin) {
+  return fetch(`${base}/api/orders`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: origin || base,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function putBytes(url, size, mime) {
+  const response = await fetch(url, {
+    method: 'PUT',
+    redirect: 'manual',
+    headers: {
+      'content-type': mime,
+      'content-range': `bytes 0-${size - 1}/${size}`,
+    },
+    body: Buffer.alloc(size, 7),
+  });
+  return response;
+}
+
+async function placeOrder(ctx, body = orderBody()) {
+  const started = await postOrder(ctx.base, body);
+  const created = await started.json();
+  assert.equal(started.status, 201, JSON.stringify(created));
+  const audio = await putBytes(new URL(created.uploads.audio.url, ctx.base), body.audio.size, created.uploads.audio.mimeType);
+  const cover = await putBytes(new URL(created.uploads.cover.url, ctx.base), body.cover.size, created.uploads.cover.mimeType);
+  assert.equal(audio.status, 200);
+  assert.equal(cover.status, 200);
+  const done = await fetch(`${ctx.base}/api/orders/complete`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ orderId: created.orderId, folderId: created.folderId }),
+  });
+  const receipt = await done.json();
+  assert.equal(done.status, 200, JSON.stringify(receipt));
+  return { created, receipt };
+}
+
+test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', async () => {
+  const ctx = await boot();
+  try {
+    const health = await fetch(`${ctx.base}/api/health`);
+    assert.equal((await health.json()).ok, true);
+    const { created, receipt } = await placeOrder(ctx);
+    assert.equal(receipt.priceKrw, 6000);
+    assert.equal(receipt.bank.account, '3333-00-0000000');
+    assert.equal(receipt.videoType, 'both');
+    assert.equal(created.uploads.audio.name, 'my song.mp3');
+
+    const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
+    assert.ok(layout.workingId);
+    assert.ok(layout.doneId);
+    const children = await ctx.drive.listChildren(created.folderId);
+    const names = children.map((item) => item.name).sort();
+    assert.deepEqual(names, ['cover.png', 'lyrics.txt', 'my song.mp3', 'order.json']);
+    const order = JSON.parse(await ctx.drive.readText(children.find((item) => item.name === 'order.json').id));
+    assert.equal(order.schemaVersion, 1);
+    assert.equal(order.status, '접수');
+    assert.equal(order.paymentMethod, 'bank_transfer');
+    assert.equal(order.timezone, 'Asia/Seoul');
+    assert.equal(order.currency, 'KRW');
+    assert.equal(order.files.audio.name, 'my song.mp3');
+    assert.equal(order.files.audio.mimeType, 'audio/mpeg');
+    assert.ok(order.files.audio.driveFileId);
+    assert.ok(order.files.lyrics.driveFileId);
+    assert.match(order.createdAt, /\+09:00$/);
+    assert.equal(await ctx.drive.readText(children.find((item) => item.name === 'lyrics.txt').id), '밤공기가 식기 전에\n한 소절만 더\n');
+
+    const again = await fetch(`${ctx.base}/api/orders/complete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderId: created.orderId, folderId: created.folderId }),
+    });
+    assert.equal(again.status, 200);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('청크가 나뉘어도 파일이 이어진다', async () => {
+  const ctx = await boot();
+  try {
+    const body = orderBody({ audio: { name: 'chunk.mp3', mimeType: 'audio/mpeg', size: 10 } });
+    const started = await postOrder(ctx.base, body);
+    const created = await started.json();
+    assert.equal(started.status, 201);
+    const first = await fetch(new URL(created.uploads.audio.url, ctx.base), {
+      method: 'PUT',
+      redirect: 'manual',
+      headers: {
+        'content-type': 'audio/mpeg',
+        'content-range': 'bytes 0-5/10',
+      },
+      body: Buffer.alloc(6, 1),
+    });
+    assert.equal(first.status, 308);
+    assert.match(first.headers.get('range') || '', /bytes=0-5/);
+    const second = await fetch(new URL(created.uploads.audio.url, ctx.base), {
+      method: 'PUT',
+      redirect: 'manual',
+      headers: {
+        'content-type': 'audio/mpeg',
+        'content-range': 'bytes 6-9/10',
+      },
+      body: Buffer.alloc(4, 2),
+    });
+    assert.equal(second.status, 200);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('잘못된 입력, 허니팟, 다른 사이트 주소는 폴더를 만들지 않는다', async () => {
+  const ctx = await boot();
+  try {
+    const bad = await postOrder(ctx.base, orderBody({ email: 'nope', audio: { name: 'a.flac', mimeType: 'audio/flac', size: 10 } }));
+    const badBody = await bad.json();
+    assert.equal(bad.status, 400);
+    assert.equal(badBody.fields.email.includes('이메일'), true);
+    assert.equal(badBody.fields.audio.includes('형식'), true);
+
+    const spam = await postOrder(ctx.base, orderBody({ fax_number: 'https://spam.example' }));
+    assert.equal(spam.status, 400);
+
+    const foreign = await postOrder(ctx.base, orderBody(), 'https://evil.example');
+    assert.equal(foreign.status, 403);
+
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.used, 0);
+    assert.equal(status.open, true);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('하루 상한은 주문접수와 제작중 폴더를 합쳐 세고, 취소하면 자리가 돌아온다', async () => {
+  const ctx = await boot({ DAILY_ORDER_CAP: '2' });
+  try {
+    const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
+    await ctx.drive.createFolder(layout.workingId, `${seoulStamp().date}_이미_제작중`);
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.used, 1);
+    assert.equal(status.remaining, 1);
+
+    await placeOrder(ctx, orderBody({ songTitle: '둘째' }));
+    const full = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(full.open, false);
+    const page = await fetch(`${ctx.base}/`);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /가사 영상 주문/);
+
+    const closed = await postOrder(ctx.base, orderBody({ songTitle: '셋째' }));
+    assert.equal(closed.status, 409);
+    assert.equal((await closed.json()).error, 'closed');
+
+    const started = await postOrder(ctx.base, orderBody({ songTitle: '넷째' }));
+    assert.equal(started.status, 409);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('업로드 전 취소는 오늘 개수에서 빠진다', async () => {
+  const ctx = await boot({ DAILY_ORDER_CAP: '1' });
+  try {
+    const started = await postOrder(ctx.base);
+    const created = await started.json();
+    assert.equal(started.status, 201);
+    const aborted = await fetch(`${ctx.base}/api/orders/abort`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderId: created.orderId, folderId: created.folderId }),
+    });
+    assert.equal(aborted.status, 200);
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.remaining, 1);
+    const again = await postOrder(ctx.base, orderBody({ songTitle: '다시' }));
+    assert.equal(again.status, 201);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('개인정보처리방침이 열리고 주문 화면에서 연결된다', async () => {
+  const ctx = await boot();
+  try {
+    const privacy = await fetch(`${ctx.base}/privacy`);
+    assert.equal(privacy.status, 200);
+    assert.match(privacy.headers.get('content-type') || '', /html/);
+    const html = await privacy.text();
+    assert.match(html, /개인정보처리방침/);
+    assert.match(html, /활동명/);
+    assert.match(html, /choi9132@gmail.com/);
+    assert.match(html, /CREW DA ERA/);
+    assert.match(html, /구글 드라이브/);
+    const home = await (await fetch(`${ctx.base}/`)).text();
+    assert.match(home, /href="\/privacy"/);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('운영 환경의 mock 모드는 주문을 받지 않는다', async () => {
+  const ctx = await boot({ NODE_ENV: 'production', GOOGLE_AUTH_MODE: 'mock' });
+  try {
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.configured, false);
+    assert.match(status.message, /mock/);
+    const health = await fetch(`${ctx.base}/api/health`);
+    assert.equal(health.status, 200);
+    const denied = await postOrder(ctx.base);
+    assert.equal(denied.status, 503);
+  } finally {
+    await ctx.close();
+  }
+});
