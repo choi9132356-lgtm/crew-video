@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070708">
+  <title>가사 영상 주문 · CREW DA ERA</title>
+  <meta name="description" content="크루다에라 가사 영상 주문. 보컬이 들어간 음원으로 16:9 풀버전과 9:16 쇼츠를 만듭니다. 한 편 3,000원.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="brand">
+      <p class="eyebrow">Hiphop · R&amp;B crew</p>
+      <h1>
+        <span class="latin">CREW DA ERA</span>
+        <span class="ko">크루다에라</span>
+      </h1>
+      <p class="lede">보컬이 들어간 음원으로 가사 영상을 만듭니다. 한 편 <strong data-price>3,000원</strong>, 입금이 확인되면 보통 2시간 안에 끝납니다.</p>
+      <ul class="facts">
+        <li><b data-price>3,000원</b><span>1편</span></li>
+        <li><b>16:9 · 9:16</b><span>풀버전 / 60초 쇼츠</span></li>
+        <li><b>하루 <span data-cap>5</span>팀</b><span data-remaining>자리 확인 중</span></li>
+      </ul>
+      <p class="links">
+        <a href="https://www.instagram.com/crew_da_era_no.1/" target="_blank" rel="noopener">인스타그램</a>
+        <a href="https://www.youtube.com/@crewdaera909" target="_blank" rel="noopener">유튜브</a>
+      </p>
+    </header>
+
+    <main>
+      <p class="banner" id="mock-banner" hidden>미리보기 모드입니다. 파일은 이 컴퓨터에만 저장되고, 구글 드라이브로는 가지 않습니다.</p>
+      <p class="status-line" id="loading">오늘 접수가 열려 있는지 확인하고 있어요.</p>
+
+      <section class="panel closed-panel" id="closed" hidden>
+        <p class="stamp">마감</p>
+        <h2>오늘은 접수가 마감됐어요</h2>
+        <p id="closed-copy">하루 다섯 팀까지 받습니다. 한국시간으로 날짜가 바뀌면 다시 열립니다.</p>
+      </section>
+
+      <section class="panel setup-panel" id="setup" hidden>
+        <h2>지금은 주문을 받을 수 없어요</h2>
+        <p id="setup-copy">잠시 후 다시 열어 주세요.</p>
+      </section>
+
+      <form id="form" hidden novalidate>
+        <h2>주문</h2>
+        <p class="form-note">음원과 커버는 이 사이트를 거치지 않고 구글 드라이브로 바로 올라갑니다.</p>
+
+        <div class="field" data-field="artistName">
+          <label for="artistName">활동명</label>
+          <input id="artistName" name="artistName" maxlength="40" autocomplete="nickname" required>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="songTitle">
+          <label for="songTitle">곡 제목</label>
+          <input id="songTitle" name="songTitle" maxlength="60" required>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="audio">
+          <label for="audio">보컬이 포함된 음원</label>
+          <p class="callout">반주만 있는 MR은 사용할 수 없습니다. 가사 타이밍을 목소리에 맞추기 때문에, 보컬이 들어간 mp3 또는 wav가 필요합니다. 최대 100MB.</p>
+          <label class="drop">
+            <input id="audio" name="audio" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/*">
+            <span class="drop-copy"><strong>음원 고르기</strong><small>mp3, wav</small></span>
+          </label>
+          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="음원 업로드">
+            <div></div>
+          </div>
+          <p class="meter-label"></p>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="cover">
+          <label for="cover">커버 이미지</label>
+          <label class="drop">
+            <input id="cover" name="cover" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <span class="drop-copy"><strong>커버 고르기</strong><small>jpg, png · 최대 15MB</small></span>
+          </label>
+          <div class="meter" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="커버 업로드">
+            <div></div>
+          </div>
+          <p class="meter-label"></p>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="lyrics">
+          <label for="lyrics">가사 전문</label>
+          <textarea id="lyrics" name="lyrics" rows="8" required placeholder="가사 전체를 붙여 넣어 주세요."></textarea>
+          <p class="error"></p>
+        </div>
+
+        <fieldset class="field" data-field="videoType">
+          <legend>영상 종류</legend>
+          <label class="choice">
+            <input type="radio" name="videoType" value="full" checked>
+            <span><b>16:9 풀버전</b><small data-price>3,000원</small></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="videoType" value="shorts">
+            <span><b>9:16 60초 쇼츠</b><small data-price>3,000원</small></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="videoType" value="both">
+            <span><b>둘 다</b><small data-both>6,000원</small></span>
+          </label>
+          <p class="error"></p>
+        </fieldset>
+
+        <div class="field" data-field="email">
+          <label for="email">이메일</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>
+          <p class="error"></p>
+        </div>
+
+        <div class="field" data-field="notes">
+          <label for="notes">메모 <span class="optional">선택</span></label>
+          <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="강조할 구간, 빼고 싶은 욕설 같은 요청이 있으면 적어 주세요."></textarea>
+          <p class="error"></p>
+        </div>
+
+        <div class="hp" aria-hidden="true">
+          <label for="fax_number">Fax</label>
+          <input id="fax_number" name="fax_number" tabindex="-1" autocomplete="off">
+        </div>
+
+        <p class="form-alert" id="form-alert" hidden role="alert"></p>
+        <button class="submit" type="submit">주문하기</button>
+        <p class="fine">주문 후에 입금 계좌가 나옵니다. 입금 확인 전에도 파일은 드라이브에 도착해 있습니다.</p>
+      </form>
+
+      <section class="panel receipt" id="success" hidden>
+        <p class="eyebrow">접수 완료</p>
+        <h2>입금되면 작업을 시작해요</h2>
+        <p class="lede">입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.</p>
+        <dl>
+          <div><dt>주문번호</dt><dd id="s-id"></dd></div>
+          <div><dt>곡</dt><dd id="s-song"></dd></div>
+          <div><dt>영상</dt><dd id="s-video"></dd></div>
+          <div><dt>금액</dt><dd id="s-price"></dd></div>
+          <div><dt>은행</dt><dd id="s-bank"></dd></div>
+          <div><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
+          <div><dt>예금주</dt><dd id="s-holder"></dd></div>
+        </dl>
+        <p class="fine" id="s-memo"></p>
+        <p class="fine">입금자명은 활동명과 같게 해 주세요. 확인이 빨라집니다.</p>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
