@@ -13,6 +13,7 @@ function payload(overrides = {}) {
     video_type: 'player',
     addon_square: false,
     lyrics: '한 소절',
+    refundPolicyAgreed: true,
     audio: { name: 'night.mp3', mimeType: 'audio/mpeg', size: 1200 },
     cover: { name: 'cover.jpg', mimeType: 'image/jpeg', size: 800 },
     ...overrides,
@@ -38,6 +39,11 @@ test('기본은 3,500원이고 정사각형을 더하면 5,000원이다', () => 
   assert.equal(extra.price_total, 5000);
   assert.equal(extra.priceKrw, 5000);
   assert.equal(extra.videoTypeLabel, '타이포그래피형 · 16:9 풀버전 + 1:1 정사각형');
+});
+
+test('환불 정책 동의가 없으면 거절한다', () => {
+  assert.throws(() => validateOrder(payload({ refundPolicyAgreed: false }), prices), (error) => error.fields.refundPolicyAgreed.includes('환불 정책'));
+  assert.throws(() => validateOrder(payload({ refundPolicyAgreed: undefined }), prices), (error) => error.fields.refundPolicyAgreed.includes('동의해 주세요'));
 });
 
 test('영상 종류가 없으면 거절한다', () => {

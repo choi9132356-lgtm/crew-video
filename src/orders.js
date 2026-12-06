@@ -148,6 +148,8 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         price_total: orderInput.price_total,
         lyrics: orderInput.lyrics,
         priceKrw: orderInput.priceKrw,
+        refundPolicyAgreed: true,
+        refundPolicyAgreedAt: stamp.iso,
         currency: 'KRW',
         paymentMethod: 'bank_transfer',
         folderName,

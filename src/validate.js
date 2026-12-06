@@ -76,6 +76,8 @@ export function validateOrder(input, prices) {
 
   if (!VIDEO_STYLES[videoType]) errors.video_type = '영상 종류를 골라 주세요.';
 
+  if (input.refundPolicyAgreed !== true) errors.refundPolicyAgreed = '환불 정책을 확인하고 동의해 주세요.';
+
   if (!lyrics) errors.lyrics = '가사 전체를 적어 주세요.';
   else if ([...lyrics].length > LIMITS.lyricsMax) errors.lyrics = `가사는 ${LIMITS.lyricsMax}자 이하로 적어 주세요.`;
 
@@ -124,6 +126,7 @@ export function validateOrder(input, prices) {
     price_total: priceTotal,
     lyrics,
     priceKrw: priceTotal,
+    refundPolicyAgreed: true,
     audio: {
       name: String(input.audio.name),
       mimeType: normalizeAudioMime(),

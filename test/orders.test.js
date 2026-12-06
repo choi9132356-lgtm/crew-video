@@ -54,6 +54,7 @@ function orderBody(overrides = {}) {
     price_total: 1,
     lyrics: '밤공기가 식기 전에\n한 소절만 더',
     fax_number: '',
+    refundPolicyAgreed: true,
     audio: { name: 'my song.mp3', mimeType: 'audio/mpeg', size: 32 },
     cover: { name: 'cover.png', mimeType: 'image/png', size: 16 },
     ...overrides,
@@ -141,6 +142,8 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal(order.price_addon, 0);
     assert.equal(order.price_total, 3500);
     assert.equal(order.priceKrw, 3500);
+    assert.equal(order.refundPolicyAgreed, true);
+    assert.match(order.refundPolicyAgreedAt, /\+09:00$/);
     assert.equal(Object.hasOwn(order, 'notes'), false);
     assert.ok(order.files.audio.driveFileId);
     assert.ok(order.files.lyrics.driveFileId);
