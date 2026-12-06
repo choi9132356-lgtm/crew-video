@@ -250,6 +250,24 @@ fieldset { border: 0; padding: 0; }
   font-size: 18px;
 }
 .total strong { color: var(--acid); font-variant-numeric: tabular-nums; }
+.refund {
+  margin: 20px 0 8px;
+  padding: 14px 14px 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0c0c0e;
+}
+.refund h3 { margin: 0 0 8px; font-size: 16px; }
+.refund ul { margin: 0; padding-left: 1.15em; }
+.refund li {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.refund a { color: var(--purple); }
+.agree { margin-top: 8px; }
+.agree span { display: block; line-height: 1.45; }
 
 .error { min-height: 0; margin: 6px 0 0; color: var(--danger); font-size: 13px; }
 .error:empty { display: none; }

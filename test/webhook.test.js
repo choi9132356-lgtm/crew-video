@@ -29,6 +29,7 @@ function orderBody(overrides = {}) {
     addon_square: true,
     price_total: 1,
     fax_number: '',
+    refundPolicyAgreed: true,
     audio: { name: 'song.mp3', mimeType: 'audio/mpeg', size: 8 },
     cover: { name: 'cover.png', mimeType: 'image/png', size: 4 },
     ...overrides,
