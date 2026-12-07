@@ -150,6 +150,21 @@ npm run auth
 - 이 줄을 깃허브, 카카오톡, 이 저장소의 `.env` 커밋에 올리지 마세요. Railway 변수에만 넣습니다.
 - 토큰이 안 나오면 [구글 계정 권한](https://myaccount.google.com/permissions)에서 이 앱을 지우고 `npm run auth`를 다시 실행합니다.
 
+### 로컬 KG이니시스 카드 결제 테스트
+
+포트원 콘솔에서 KG이니시스 **V2 테스트 연동** 채널을 만들고 다음 값을 로컬 `.env`에 설정합니다. 테스트 채널의 PG 상점 아이디는 콘솔에서 제공하는 `INIpayTest`를 사용합니다.
+
+```dotenv
+GOOGLE_AUTH_MODE=mock
+PORTONE_TEST_STORE_ID=
+PORTONE_TEST_CHANNEL_KEY=
+PORTONE_TEST_API_SECRET=
+```
+
+`node --env-file=.env src/server.js`로 실행하고 [테스트 결제 화면](http://127.0.0.1:3000/test-payment)을 엽니다. 서버는 포트원에서 조회한 완료 건의 결제 ID, 상점, 테스트 채널, 카드 수단, 통화, 금액을 확인합니다. 테스트 화면은 운영 환경과 Railway에서 비활성화되며 주문이나 주문 알림을 만들지 않습니다. API Secret은 저장소에 커밋하지 않습니다.
+
+같은 설정으로 [로컬 주문 화면](http://127.0.0.1:3000/)에서 테스트 파일을 첨부하고 계좌이체 또는 신용카드를 선택할 수 있습니다. 주문 흐름의 테스트 데이터는 로컬 mock 드라이브에 저장됩니다. 계좌이체 주문은 입금 대기(`awaiting_transfer`), 카드 주문은 결제 대기(`awaiting_card`)로 기록됩니다. 테스트 카드 주문은 서버의 승인 검증이 끝나면 `paid` 상태로 접수됩니다. 결제창을 닫거나 모바일에서 되돌아오면 같은 브라우저 탭에서 주문과 결제 ID를 이어서 확인할 수 있습니다. 카드 테스트를 활성화한 환경의 주문 알림에는 결제수단과 상태가 포함되며 카드 알림에는 `testPayment: true`가 포함됩니다. 운영의 계좌이체용 주문 알림은 기존 형식을 사용합니다.
+
 ## 3. Railway
 
 1. [Railway](https://railway.app/)에서 **New Project → Deploy from GitHub repo**로 이 저장소를 고릅니다.

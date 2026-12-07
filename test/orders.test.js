@@ -7,6 +7,7 @@ import { FOLDERS } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createDrive } from '../src/drive/index.js';
+import { createOrderService } from '../src/orders.js';
 import { seoulStamp } from '../src/seoul.js';
 
 function testConfig(overrides = {}) {
@@ -26,10 +27,11 @@ function testConfig(overrides = {}) {
   });
 }
 
-async function boot(overrides = {}) {
+async function boot(overrides = {}, payments) {
   const config = testConfig(overrides);
   const drive = createDrive(config);
-  const app = createApp({ config, drive });
+  const orders = createOrderService({ config, drive, payments });
+  const app = createApp({ config, drive, orders });
   const server = await new Promise((resolve) => {
     const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
   });
@@ -113,6 +115,8 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal((await health.json()).ok, true);
     const { created, receipt } = await placeOrder(ctx);
     assert.equal(receipt.priceKrw, 3500);
+    assert.equal(receipt.paymentMethod, 'bank_transfer');
+    assert.equal(receipt.paymentStatus, 'awaiting_transfer');
     assert.equal(receipt.price_total, 3500);
     assert.equal(receipt.price_base, 3500);
     assert.equal(receipt.price_addon, 0);
@@ -314,6 +318,62 @@ test('정책 동의 누락과 이전 문서 버전을 주문 생성 전에 거�
       assert.equal(response.status, 400);
       assert.ok((await response.json()).fields[key]);
     }
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.used, 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('카드 주문은 업로드 후 같은 결제 ID로 재시도하고 서버 승인 확인 후에만 접수한다', async () => {
+  let state = 'retry';
+  let checks = 0;
+  const payments = {
+    start: (paymentId, totalAmount) => ({ paymentId, totalAmount }),
+    async check() {
+      checks += 1;
+      return state;
+    },
+  };
+  const ctx = await boot({}, payments);
+  try {
+    const { created, receipt: prepared } = await placeOrder(ctx, orderBody({ paymentMethod: 'card', addon_square: true }));
+    const orderApi = (action) => fetch(`${ctx.base}/api/orders/${action}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ orderId: created.orderId, folderId: created.folderId }),
+    });
+    const readOrder = async () => {
+      const files = await ctx.drive.listChildren(created.folderId);
+      return JSON.parse(await ctx.drive.readText(files.find((file) => file.name === 'order.json').id));
+    };
+    assert.equal(prepared.checkout.totalAmount, 5000);
+    assert.equal((await readOrder()).status, '카드 결제 대기');
+    assert.equal((await orderApi('abort')).status, 400);
+    assert.deepEqual(await (await orderApi('complete')).json(), prepared);
+    state = 'mismatch';
+    assert.equal((await orderApi('complete')).status, 409);
+    assert.equal((await readOrder()).paymentStatus, 'awaiting_card');
+    state = 'paid';
+    const approved = await (await orderApi('complete')).json();
+    assert.equal(approved.paymentStatus, 'paid');
+    assert.equal(approved.paymentMethod, 'card');
+    assert.equal(approved.bank, undefined);
+    assert.equal((await readOrder()).paymentId, prepared.checkout.paymentId);
+    assert.equal((await readOrder()).status, '접수');
+    assert.deepEqual(await (await orderApi('complete')).json(), approved);
+    assert.equal(checks, 3);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('카드 설정이 없으면 서버가 카드 주문 생성을 거절한다', async () => {
+  const ctx = await boot();
+  try {
+    const denied = await postOrder(ctx.base, orderBody({ paymentMethod: 'card' }));
+    assert.equal(denied.status, 400);
+    assert.ok((await denied.json()).fields.paymentMethod);
     const status = await (await fetch(`${ctx.base}/api/status`)).json();
     assert.equal(status.used, 0);
   } finally {

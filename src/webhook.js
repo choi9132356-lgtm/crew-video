@@ -10,7 +10,7 @@ export function signOrderWebhook(body, secret, timestamp = Math.floor(Date.now()
   return { timestamp, header: `t=${timestamp},v1=${v1}` };
 }
 
-export function orderWebhookPayload(order, folderId) {
+export function orderWebhookPayload(order, folderId, includePayment = false) {
   return {
     orderId: order.orderId,
     artistName: order.artistName,
@@ -26,6 +26,11 @@ export function orderWebhookPayload(order, folderId) {
     price_base: order.price_base,
     price_addon: order.price_addon,
     price_total: order.price_total,
+    ...(includePayment ? {
+      paymentMethod: order.paymentMethod || 'bank_transfer',
+      paymentStatus: order.paymentStatus || 'awaiting_transfer',
+      ...(order.paymentMethod === 'card' ? { testPayment: true } : {}),
+    } : {}),
   };
 }
 
@@ -33,7 +38,7 @@ export function notifyOrderWebhook(config, order, folderId, fetchImpl = globalTh
   const url = String(config.orderWebhookUrl || '').trim();
   if (!url) return;
   try {
-    const body = JSON.stringify(orderWebhookPayload(order, folderId));
+    const body = JSON.stringify(orderWebhookPayload(order, folderId, Boolean(config.testPayment)));
     const headers = { 'content-type': 'application/json' };
     const secret = String(config.orderWebhookSecret || '');
     if (secret) {

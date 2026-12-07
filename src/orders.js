@@ -3,6 +3,7 @@ import { buildFolderName, createOrderId, isDriveId, isOrderId, storedFileName } 
 import { seoulStamp } from './seoul.js';
 import { validateOrder } from './validate.js';
 import { notifyOrderWebhook } from './webhook.js';
+import { createTestPayments, newTestPaymentId } from './portone.js';
 
 function httpError(message, code, status, fields) {
   const error = new Error(message);
@@ -33,7 +34,9 @@ function receiptOf(order, bank) {
     price_total: order.price_total,
     priceKrw: order.priceKrw,
     folderName: order.folderName,
-    bank,
+    paymentMethod: order.paymentMethod || 'bank_transfer',
+    paymentStatus: order.paymentStatus || 'awaiting_transfer',
+    bank: order.paymentMethod === 'card' ? undefined : bank,
   };
 }
 
@@ -51,7 +54,24 @@ async function sleep(ms) {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function createOrderService({ drive, config, now = () => new Date(), newOrderId = createOrderId }) {
+export function createOrderService({
+  drive, config, now = () => new Date(), newOrderId = createOrderId,
+  payments = createTestPayments(config.testPayment),
+}) {
+  const busyFolders = new Set();
+  function withOrderLock(operation) {
+    return async (input) => {
+      const { folderId } = input;
+      if (busyFolders.has(folderId)) throw httpError('주문을 처리 중이에요. 잠시 후 다시 확인해 주세요.', 'busy', 409);
+      busyFolders.add(folderId);
+      try {
+        return await operation(input);
+      } finally {
+        busyFolders.delete(folderId);
+      }
+    };
+  }
+
   async function layout() {
     return drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
   }
@@ -100,6 +120,11 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         priceKrw: config.priceKrw,
         addonSquareKrw: config.addonSquareKrw,
       });
+      const paymentMethod = input.paymentMethod ?? 'bank_transfer';
+      if (paymentMethod !== 'bank_transfer' && (paymentMethod !== 'card' || !payments)) {
+        throw httpError('사용할 수 있는 결제수단을 선택해 주세요.', 'validation', 400,
+          { paymentMethod: '사용할 수 있는 결제수단을 선택해 주세요.' });
+      }
       const stamp = seoulStamp(now());
       const folders = await layout();
       const existing = await todayFolders(drive, folders, stamp.date);
@@ -156,7 +181,8 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         customWithdrawalAgreed: orderInput.customWithdrawalAgreed,
         customWithdrawalAgreedAt: stamp.iso,
         currency: 'KRW',
-        paymentMethod: 'bank_transfer',
+        paymentMethod,
+        paymentStatus: paymentMethod === 'card' ? 'awaiting_card' : 'awaiting_transfer',
         folderName,
         files: {
           audio: { name: audioName, mimeType: orderInput.audio.mimeType, size: orderInput.audio.size, driveFileId: null },
@@ -195,7 +221,7 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       }
     },
 
-    async complete({ orderId, folderId }) {
+    complete: withOrderLock(async ({ orderId, folderId }) => {
       if (!isOrderId(orderId) || !isDriveId(folderId)) {
         throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       }
@@ -205,7 +231,9 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       const order = JSON.parse(await drive.readText(orderFile.id));
       if (order.orderId !== orderId) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       if (order.status === '접수') return receiptOf(order, config.bank);
-      if (order.status !== '업로드중') throw httpError('이 주문은 이미 처리됐습니다.', 'validation', 400);
+      if (order.status !== '업로드중' && order.status !== '카드 결제 대기') {
+        throw httpError('이 주문은 이미 처리됐습니다.', 'validation', 400);
+      }
 
       const audio = children.find((item) => item.name === order.files.audio.name);
       const cover = children.find((item) => item.name === order.files.cover.name);
@@ -216,8 +244,31 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
         throw httpError('올린 파일 크기가 주문과 다릅니다. 다시 주문해 주세요.', 'upload', 409);
       }
 
+      if (order.paymentMethod === 'card') {
+        if (!payments) throw httpError('테스트 카드 결제가 비활성화되어 있어요.', 'payment', 503);
+        if (!order.paymentId) {
+          order.paymentId = newTestPaymentId();
+          order.status = '카드 결제 대기';
+          await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
+          return { checkout: payments.start(order.paymentId, order.priceKrw) };
+        }
+        let state;
+        try {
+          state = await payments.check(order.paymentId, order.priceKrw);
+        } catch {
+          throw httpError('결제 결과를 조회하지 못했어요. 다시 확인해 주세요.', 'payment', 502);
+        }
+        if (state === 'retry') return { checkout: payments.start(order.paymentId, order.priceKrw) };
+        if (state !== 'paid') {
+          throw httpError('카드 결제 완료가 확인되지 않았어요. 결제 결과를 다시 확인해 주세요.', 'payment', 409);
+        }
+        order.paymentStatus = 'paid';
+        order.paymentVerifiedAt = seoulStamp(now()).iso;
+      }
+
       const lyricsBody = order.lyrics.endsWith('\n') ? order.lyrics : `${order.lyrics}\n`;
-      const lyricsFile = await drive.uploadText(folderId, 'lyrics.txt', 'text/plain', lyricsBody);
+      const lyricsFile = children.find((item) => item.name === 'lyrics.txt')
+        || await drive.uploadText(folderId, 'lyrics.txt', 'text/plain', lyricsBody);
       order.status = '접수';
       order.submittedAt = seoulStamp(now()).iso;
       order.files.audio.driveFileId = audio.id;
@@ -227,9 +278,9 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       console.log(`주문 접수 ${orderId}`);
       notifyOrderWebhook(config, order, folderId);
       return receiptOf(order, config.bank);
-    },
+    }),
 
-    async abort({ orderId, folderId }) {
+    abort: withOrderLock(async ({ orderId, folderId }) => {
       if (!isOrderId(orderId) || !isDriveId(folderId)) {
         throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       }
@@ -245,11 +296,11 @@ export function createOrderService({ drive, config, now = () => new Date(), newO
       const order = JSON.parse(await drive.readText(orderFile.id));
       if (order.orderId !== orderId) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       if (order.status !== '업로드중') {
-        throw httpError('이미 접수된 주문은 취소할 수 없습니다.', 'validation', 400);
+        throw httpError('결제 또는 접수가 시작된 주문은 업로드 취소로 삭제할 수 없습니다.', 'validation', 400);
       }
       await drive.deleteFile(folderId);
       console.log(`주문 취소 ${orderId}`);
       return { aborted: true };
-    },
+    }),
   };
 }

@@ -9,6 +9,13 @@ const setup = document.querySelector('#setup');
 const success = document.querySelector('#success');
 const alertBox = document.querySelector('#form-alert');
 const mockBanner = document.querySelector('#mock-banner');
+const cardPanel = document.querySelector('#card-payment');
+const cardStatus = document.querySelector('#card-status');
+const payCard = document.querySelector('#pay-card');
+const verifyCard = document.querySelector('#verify-card');
+const cardStorageKey = 'crew-card-order';
+let cardSdk;
+let checkout;
 
 for (const sample of document.querySelectorAll('[data-youtube-id]')) {
   const player = sample.querySelector('.video-sample-player');
@@ -44,6 +51,7 @@ function show(view) {
   setup.hidden = view !== 'setup';
   form.hidden = view !== 'form';
   success.hidden = view !== 'success';
+  cardPanel.hidden = view !== 'card';
 }
 
 function fieldBox(name) {
@@ -215,7 +223,7 @@ async function abortPending() {
 }
 
 window.addEventListener('pagehide', () => {
-  if (!pending || pending.done) return;
+  if (!pending || pending.done || pending.readyForCard) return;
   fetch('/api/orders/abort', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -236,6 +244,12 @@ async function refreshRemaining() {
 }
 
 function showSuccess(receipt) {
+  const card = receipt.paymentMethod === 'card';
+  document.querySelector('#s-title').textContent = card ? '테스트 카드 결제를 확인했어요' : '입금되면 작업을 시작해요';
+  document.querySelector('#s-description').textContent = card
+    ? '테스트 주문 접수를 완료했습니다.'
+    : '입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.';
+  for (const details of success.querySelectorAll('[data-bank-details]')) details.hidden = card;
   document.querySelector('#s-id').textContent = receipt.orderId;
   document.querySelector('#s-song').textContent = `${receipt.artistName} — ${receipt.songTitle}`;
   document.querySelector('#s-video').textContent = receipt.videoTypeLabel;
@@ -283,6 +297,17 @@ async function loadStatus() {
     if (capNode) capNode.textContent = String(status.cap);
     const remaining = document.querySelector('[data-remaining]');
     mockBanner.hidden = !status.mock;
+    document.querySelector('#test-payment-link').hidden = !status.testPayment;
+    document.querySelector('#payment-options').hidden = !status.testPayment;
+    if (status.testPayment) {
+      const saved = sessionStorage.getItem(cardStorageKey);
+      if (saved) {
+        pending = JSON.parse(saved);
+        show('card');
+        await refreshCardOrder();
+        return;
+      }
+    }
     if (!status.configured) {
       document.querySelector('#setup-copy').textContent = status.message || '잠시 후 다시 열어 주세요.';
       show('setup');
@@ -304,7 +329,7 @@ async function loadStatus() {
   }
 }
 
-async function finishOrder(submit) {
+async function completeOrder() {
   const done = await fetch('/api/orders/complete', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -312,14 +337,80 @@ async function finishOrder(submit) {
   });
   const receipt = await done.json().catch(() => ({}));
   if (!done.ok) {
+    const error = new Error(receipt.message || '파일은 올라갔지만 접수를 마치지 못했어요. 다시 시도해 주세요.');
+    error.status = done.status;
+    throw error;
+  }
+  return receipt;
+}
+
+function finishReceipt(receipt) {
+  pending.done = true;
+  if (pending.readyForCard) sessionStorage.removeItem(cardStorageKey);
+  showSuccess(receipt);
+}
+
+async function refreshCardOrder() {
+  checkout = null;
+  payCard.disabled = true;
+  verifyCard.disabled = true;
+  cardStatus.textContent = '주문과 결제 상태를 확인하는 중…';
+  try {
+    const result = await completeOrder();
+    if (!result.checkout) {
+      finishReceipt(result);
+      return;
+    }
+    checkout = result.checkout;
+    document.querySelector('#card-amount').textContent = won(checkout.totalAmount);
+    cardSdk ||= await import('https://cdn.portone.io/v2/browser-sdk.esm.js');
+    payCard.disabled = false;
+    cardStatus.textContent = '결제창을 열어 카드 결제를 진행할 수 있어요.';
+  } catch (error) {
+    cardStatus.textContent = error.status === 404
+      ? '저장된 테스트 주문을 찾지 못했어요. 페이지를 새로고침해 새 주문을 시작해 주세요.'
+      : error.message;
+    if (error.status === 404) sessionStorage.removeItem(cardStorageKey);
+  } finally {
+    verifyCard.disabled = false;
+  }
+}
+
+payCard.addEventListener('click', async () => {
+  payCard.disabled = true;
+  verifyCard.disabled = true;
+  try {
+    await cardSdk.requestPayment({ ...checkout, redirectUrl: new URL('/', location.origin).href });
+  } catch {
+    // Confirm the persisted payment ID even when the browser SDK errors or closes.
+  }
+  await refreshCardOrder();
+});
+verifyCard.addEventListener('click', refreshCardOrder);
+
+async function finishOrder(submit) {
+  if (pending.paymentMethod === 'card') {
+    pending.readyForCard = true;
+    show('card');
+    try {
+      sessionStorage.setItem(cardStorageKey, JSON.stringify(pending));
+    } catch {
+      cardStatus.textContent = '브라우저 저장소에 접근할 수 없어 카드 결제를 시작할 수 없어요.';
+      verifyCard.disabled = true;
+      return false;
+    }
+    await refreshCardOrder();
+    return true;
+  }
+  try {
+    finishReceipt(await completeOrder());
+    return true;
+  } catch (error) {
     alertBox.hidden = false;
-    alertBox.textContent = receipt.message || '파일은 올라갔지만 접수를 마치지 못했어요. 아래 버튼으로 다시 시도해 주세요.';
+    alertBox.textContent = error.message;
     submit.textContent = '접수 다시 시도';
     return false;
   }
-  pending.done = true;
-  showSuccess(receipt);
-  return true;
 }
 
 form.addEventListener('submit', async (event) => {
@@ -353,6 +444,7 @@ form.addEventListener('submit', async (event) => {
     submit.textContent = '주문 만드는 중';
     const audio = form.audio.files[0];
     const cover = form.cover.files[0];
+    const paymentMethod = form.paymentMethod.value || 'bank_transfer';
     const response = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -363,6 +455,7 @@ form.addEventListener('submit', async (event) => {
         lyrics: form.lyrics.value,
         video_type: new FormData(form).get('video_type'),
         addon_square: form.addon_square.checked,
+        paymentMethod,
         refundPolicyAgreed: form.refundPolicyAgreed.checked,
         termsAgreed: form.termsAgreed.checked,
         customWithdrawalAgreed: form.customWithdrawalAgreed.checked,
@@ -386,7 +479,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
 
-    pending = { orderId: created.orderId, folderId: created.folderId, done: false };
+    pending = { orderId: created.orderId, folderId: created.folderId, paymentMethod, done: false };
     submit.textContent = '파일 보내는 중';
     try {
       await uploadToSession(created.uploads.audio.url, audio, created.uploads.audio.mimeType, (ratio) => {

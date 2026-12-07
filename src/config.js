@@ -42,12 +42,20 @@ export function loadConfig(env = process.env) {
   let authMode = String(env.GOOGLE_AUTH_MODE || '').trim().toLowerCase();
   if (!authMode) authMode = production || onRailway ? '' : 'mock';
 
+  const testPayment = {
+    storeId: (env.PORTONE_TEST_STORE_ID || '').trim(),
+    channelKey: (env.PORTONE_TEST_CHANNEL_KEY || '').trim(),
+    apiSecret: (env.PORTONE_TEST_API_SECRET || '').trim(),
+  };
+
   return {
     nodeEnv,
     production,
     onRailway,
     port: positiveInt(env.PORT, 3000),
     authMode,
+    testPayment: !production && !onRailway && authMode === 'mock'
+      && Object.values(testPayment).every(Boolean) ? testPayment : null,
     clientId: env.GOOGLE_CLIENT_ID || '',
     clientSecret: env.GOOGLE_CLIENT_SECRET || '',
     refreshToken: env.GOOGLE_REFRESH_TOKEN || '',

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="/styles.css?v=sample-layout">
+  <link rel="stylesheet" href="/styles.css?v=card-orders">
 </head>
 <body>
   <div class="page">
@@ -206,27 +206,43 @@
           <p class="error" id="withdrawal-error"></p>
         </div>
 
+        <fieldset class="field" id="payment-options" data-field="paymentMethod" hidden>
+          <legend>결제수단</legend>
+          <label class="choice agree"><input type="radio" name="paymentMethod" value="bank_transfer" checked><span>계좌이체</span></label>
+          <label class="choice agree"><input type="radio" name="paymentMethod" value="card"><span>신용카드 (테스트)</span></label>
+          <p class="error"></p>
+        </fieldset>
         <p class="form-alert" id="form-alert" hidden role="alert"></p>
         <button class="submit" type="submit">주문하기</button>
+        <p class="fine" id="test-payment-link" hidden><a href="/test-payment">KG이니시스 테스트 결제창 열기</a></p>
         <p class="fine">주문 후에 입금 계좌가 나옵니다. 입금 확인 전에도 파일은 드라이브에 도착해 있습니다. <a href="/privacy">개인정보처리방침</a></p>
       </form>
 
+      <section class="panel" id="card-payment" hidden>
+        <h2>신용카드 결제 테스트</h2>
+        <p>테스트 채널에서도 카드 승인 시 실제로 청구될 수 있으며, 이니시스 안내에 따라 당일 밤 자동 취소됩니다.</p>
+        <p>결제금액 <strong id="card-amount"></strong></p>
+        <button type="button" class="submit" id="pay-card" disabled>카드 결제창 열기</button>
+        <button type="button" class="copy" id="verify-card">결제 결과 다시 확인</button>
+        <p role="status" id="card-status"></p>
+      </section>
+
       <section class="panel receipt" id="success" hidden>
         <p class="eyebrow">접수 완료</p>
-        <h2>입금되면 작업을 시작해요</h2>
-        <p class="lede">입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.</p>
+        <h2 id="s-title">입금되면 작업을 시작해요</h2>
+        <p class="lede" id="s-description">입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.</p>
         <dl>
           <div><dt>주문번호</dt><dd id="s-id"></dd></div>
           <div><dt>곡</dt><dd id="s-song"></dd></div>
           <div><dt>영상</dt><dd id="s-video"></dd></div>
           <div><dt>금액</dt><dd id="s-price"></dd></div>
           <div><dt>내역</dt><dd id="s-breakdown"></dd></div>
-          <div><dt>은행</dt><dd id="s-bank"></dd></div>
-          <div><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
-          <div><dt>예금주</dt><dd id="s-holder"></dd></div>
+          <div data-bank-details><dt>은행</dt><dd id="s-bank"></dd></div>
+          <div data-bank-details><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
+          <div data-bank-details><dt>예금주</dt><dd id="s-holder"></dd></div>
         </dl>
-        <p class="fine" id="s-memo"></p>
-        <p class="fine">입금자명은 아티스트명과 같게 해 주세요. 확인이 빨라집니다.</p>
+        <p class="fine" id="s-memo" data-bank-details></p>
+        <p class="fine" data-bank-details>입금자명은 아티스트명과 같게 해 주세요. 확인이 빨라집니다.</p>
         <p class="fine">실제 제작 착수 전까지 전액 환불을 요청할 수 있어요. <a href="/refund">환불 신청 방법</a></p>
       </section>
     </main>
@@ -248,6 +264,6 @@
       </dl>
     </footer>
   </div>
-  <script src="/app.js?v=2026-12-07-samples" type="module"></script>
+  <script src="/app.js?v=2026-12-07-card-orders" type="module"></script>
 </body>
 </html>

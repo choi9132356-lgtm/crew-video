@@ -4,6 +4,7 @@ import express from 'express';
 import { isAllowedOrigin } from './config.js';
 import { createDrive } from './drive/index.js';
 import { createOrderService } from './orders.js';
+import { createTestPaymentRouter } from './portone-preview.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -65,6 +66,7 @@ export function createApp({ config, drive = createDrive(config), orders = create
   }
 
   app.use(express.json({ limit: '300kb' }));
+  if (config.testPayment) app.use('/test-payment', createTestPaymentRouter(config));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -72,7 +74,7 @@ export function createApp({ config, drive = createDrive(config), orders = create
 
   app.get('/api/status', async (_req, res, next) => {
     try {
-      res.json(await orders.getStatus());
+      res.json({ ...(await orders.getStatus()), testPayment: Boolean(config.testPayment) });
     } catch (error) {
       next(error);
     }

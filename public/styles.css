@@ -347,7 +347,7 @@ fieldset { border: 0; padding: 0; }
 .closed-panel h2, .setup-panel h2 { margin-top: 8px; }
 
 .receipt dl { margin: 18px 0; }
-.receipt dl div {
+.receipt dl div:not([hidden]) {
   display: grid;
   grid-template-columns: 72px 1fr;
   gap: 10px;
