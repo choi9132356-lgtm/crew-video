@@ -90,6 +90,14 @@ h2 {
 .facts li > span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .links { display: flex; gap: 16px; }
 .links a, .fine a, .legal a, .site-footer a { color: var(--purple); }
+.video-samples { margin-bottom: 24px; }
+.video-samples h2 { margin: 0 0 10px; font-size: 20px; }
+.video-sample { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.video-sample summary { min-height: 44px; padding: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.video-sample summary:focus-visible { outline: 2px solid var(--acid); outline-offset: 2px; }
+.video-sample-player { margin: 0 12px; }
+.video-sample-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.video-sample a { display: inline-block; padding: 12px; color: var(--purple); font-size: 14px; }
 .site-footer { margin-top: 28px; font-size: 14px; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .site-footer nav a { display: inline-flex; min-height: 44px; align-items: center; }

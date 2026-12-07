@@ -10,6 +10,21 @@ const success = document.querySelector('#success');
 const alertBox = document.querySelector('#form-alert');
 const mockBanner = document.querySelector('#mock-banner');
 
+for (const sample of document.querySelectorAll('[data-youtube-id]')) {
+  const player = sample.querySelector('.video-sample-player');
+  sample.addEventListener('toggle', () => {
+    if (!sample.open) {
+      player.replaceChildren();
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.youtube-nocookie.com/embed/${sample.dataset.youtubeId}`;
+    iframe.title = sample.querySelector('summary').textContent.trim();
+    iframe.allowFullscreen = true;
+    player.replaceChildren(iframe);
+  });
+}
+
 let unitPrice = 3500;
 let addonPrice = 1500;
 let pending = null;
