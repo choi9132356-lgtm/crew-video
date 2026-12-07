@@ -90,7 +90,7 @@ h2 {
 .facts li > span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .links { display: flex; gap: 16px; }
 .links a, .fine a, .legal a, .site-footer a { color: var(--purple); }
-.video-samples { margin-bottom: 24px; }
+.video-samples { margin-top: 24px; }
 .video-samples h2 { margin: 0 0 10px; font-size: 20px; }
 .video-sample { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; }
 .video-sample summary { min-height: 44px; padding: 12px; cursor: pointer; overflow-wrap: anywhere; }
@@ -377,6 +377,7 @@ fieldset { border: 0; padding: 0; }
     padding: 56px 28px 80px;
   }
   .brand { position: sticky; top: 36px; }
+  .brand:has(.video-sample[open]) { position: static; }
   .site-footer { grid-column: 1 / -1; }
   .latin { font-size: 84px; }
   .panel, form { padding: 28px 26px 30px; }
