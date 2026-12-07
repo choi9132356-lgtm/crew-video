@@ -3,6 +3,7 @@ import { extensionOf } from './names.js';
 
 const AUDIO_EXT = new Set(['.mp3']);
 const COVER_EXT = new Set(['.jpg', '.jpeg', '.png']);
+const POLICY_VERSION = '2026-12-07';
 const AUDIO_MIME = new Set([
   '',
   'application/octet-stream',
@@ -77,6 +78,11 @@ export function validateOrder(input, prices) {
   if (!VIDEO_STYLES[videoType]) errors.video_type = '영상 종류를 골라 주세요.';
 
   if (input.refundPolicyAgreed !== true) errors.refundPolicyAgreed = '환불 정책을 확인하고 동의해 주세요.';
+  if (input.termsAgreed !== true) errors.termsAgreed = '서비스 이용약관을 확인하고 동의해 주세요.';
+  if (input.customWithdrawalAgreed !== true) {
+    errors.customWithdrawalAgreed = '맞춤 제작물 청약철회 제한 안내를 확인하고 별도로 동의해 주세요.';
+  }
+  if (input.policyVersion !== POLICY_VERSION) errors.policyVersion = '페이지를 새로 열고 최신 정책을 확인해 주세요.';
 
   if (!lyrics) errors.lyrics = '가사 전체를 적어 주세요.';
   else if ([...lyrics].length > LIMITS.lyricsMax) errors.lyrics = `가사는 ${LIMITS.lyricsMax}자 이하로 적어 주세요.`;
@@ -127,6 +133,9 @@ export function validateOrder(input, prices) {
     lyrics,
     priceKrw: priceTotal,
     refundPolicyAgreed: true,
+    termsAgreed: true,
+    customWithdrawalAgreed: true,
+    policyVersion: POLICY_VERSION,
     audio: {
       name: String(input.audio.name),
       mimeType: normalizeAudioMime(),

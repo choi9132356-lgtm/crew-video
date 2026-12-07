@@ -55,6 +55,9 @@ function orderBody(overrides = {}) {
     lyrics: '밤공기가 식기 전에\n한 소절만 더',
     fax_number: '',
     refundPolicyAgreed: true,
+    termsAgreed: true,
+    customWithdrawalAgreed: true,
+    policyVersion: '2026-12-07',
     audio: { name: 'my song.mp3', mimeType: 'audio/mpeg', size: 32 },
     cover: { name: 'cover.png', mimeType: 'image/png', size: 16 },
     ...overrides,
@@ -144,6 +147,11 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal(order.priceKrw, 3500);
     assert.equal(order.refundPolicyAgreed, true);
     assert.match(order.refundPolicyAgreedAt, /\+09:00$/);
+    assert.equal(order.termsAgreed, true);
+    assert.equal(order.customWithdrawalAgreed, true);
+    assert.equal(order.policyVersion, '2026-12-07');
+    assert.equal(order.termsAgreedAt, order.createdAt);
+    assert.equal(order.customWithdrawalAgreedAt, order.createdAt);
     assert.equal(Object.hasOwn(order, 'notes'), false);
     assert.ok(order.files.audio.driveFileId);
     assert.ok(order.files.lyrics.driveFileId);
@@ -265,7 +273,7 @@ test('업로드 전 취소는 오늘 개수에서 빠진다', async () => {
   }
 });
 
-test('개인정보처리방침이 열리고 주문 화면에서 연결된다', async () => {
+test('정책 페이지가 열리고 주문 화면에서 연결된다', async () => {
   const ctx = await boot();
   try {
     const privacy = await fetch(`${ctx.base}/privacy`);
@@ -279,6 +287,35 @@ test('개인정보처리방침이 열리고 주문 화면에서 연결된다', a
     assert.match(html, /구글 드라이브/);
     const home = await (await fetch(`${ctx.base}/`)).text();
     assert.match(home, /href="\/privacy"/);
+    assert.match(home, /226-34-01829/);
+    assert.match(home, /name="policyVersion" value="2026-12-07"/);
+    for (const [route, title] of [['/terms', '서비스 이용약관'], ['/refund', '환불 정책']]) {
+      assert.ok(home.includes(`href="${route}"`));
+      const page = await fetch(`${ctx.base}${route}`);
+      assert.equal(page.status, 200);
+      assert.equal(page.headers.get('cache-control'), 'no-store');
+      assert.match(await page.text(), new RegExp(`<h1>${title}</h1>`));
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('정책 동의 누락과 이전 문서 버전을 주문 생성 전에 거절한다', async () => {
+  const ctx = await boot();
+  try {
+    for (const [key, value] of [
+      ['termsAgreed', undefined],
+      ['customWithdrawalAgreed', 'true'],
+      ['refundPolicyAgreed', false],
+      ['policyVersion', '2026-12-04'],
+    ]) {
+      const response = await postOrder(ctx.base, orderBody({ [key]: value }));
+      assert.equal(response.status, 400);
+      assert.ok((await response.json()).fields[key]);
+    }
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.used, 0);
   } finally {
     await ctx.close();
   }

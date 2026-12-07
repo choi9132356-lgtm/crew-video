@@ -327,6 +327,8 @@ form.addEventListener('submit', async (event) => {
     if (!form.email.value.trim()) fileErrors.email = '이메일을 적어 주세요.';
     if (!new FormData(form).get('video_type')) fileErrors.video_type = '영상 종류를 골라 주세요.';
     if (!form.refundPolicyAgreed.checked) fileErrors.refundPolicyAgreed = '환불 정책을 확인하고 동의해 주세요.';
+    if (!form.termsAgreed.checked) fileErrors.termsAgreed = '서비스 이용약관을 확인하고 동의해 주세요.';
+    if (!form.customWithdrawalAgreed.checked) fileErrors.customWithdrawalAgreed = '맞춤 제작물 청약철회 제한 안내를 확인하고 별도로 동의해 주세요.';
     if (Object.keys(fileErrors).length) {
       for (const [name, message] of Object.entries(fileErrors)) setFieldError(name, message);
       fieldBox(Object.keys(fileErrors)[0]).scrollIntoView({ block: 'center' });
@@ -347,6 +349,9 @@ form.addEventListener('submit', async (event) => {
         video_type: new FormData(form).get('video_type'),
         addon_square: form.addon_square.checked,
         refundPolicyAgreed: form.refundPolicyAgreed.checked,
+        termsAgreed: form.termsAgreed.checked,
+        customWithdrawalAgreed: form.customWithdrawalAgreed.checked,
+        policyVersion: form.policyVersion.value,
         fax_number: form.fax_number.value,
         audio: { name: audio.name, mimeType: audio.type, size: audio.size },
         cover: { name: cover.name, mimeType: cover.type, size: cover.size },
@@ -362,7 +367,7 @@ form.addEventListener('submit', async (event) => {
         for (const [name, message] of Object.entries(created.fields)) setFieldError(name, message);
       }
       alertBox.hidden = false;
-      alertBox.textContent = created.message || '주문을 시작하지 못했어요.';
+      alertBox.textContent = created.fields?.policyVersion || created.message || '주문을 시작하지 못했어요.';
       return;
     }
 
