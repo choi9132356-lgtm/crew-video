@@ -125,6 +125,7 @@ h2 {
   background: #2a2612;
   color: var(--acid);
 }
+.promo-banner { margin-top: 12px; font-size: 14px; }
 .status-line { color: var(--muted); }
 
 .panel, form {

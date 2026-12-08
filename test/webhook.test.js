@@ -166,7 +166,10 @@ test('접수 완료만 서명된 웹훅을 보내고 실패해도 고객 응답�
     assert.deepEqual(Object.keys(payload), [
       'orderId', 'artistName', 'songTitle', 'email', 'priceKrw', 'videoTypeLabel', 'folderName', 'folderId', 'createdAt',
       'video_type', 'addon_square', 'price_base', 'price_addon', 'price_total',
+      'orderCategory', 'orderCategoryLabel',
     ]);
+    assert.equal(payload.orderCategory, 'general');
+    assert.equal(payload.orderCategoryLabel, '일반주문');
     const match = /^t=(\d+),v1=([0-9a-f]+)$/.exec(hit.signature || '');
     assert.ok(match, hit.signature);
     const expected = signOrderWebhook(hit.raw, 'hook-secret', Number(match[1]));

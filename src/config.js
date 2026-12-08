@@ -80,6 +80,7 @@ export function loadConfig(env = process.env) {
     orderWebhookUrl: String(env.ORDER_WEBHOOK_URL || '').trim(),
     orderWebhookSecret: String(env.ORDER_WEBHOOK_SECRET || ''),
     orderSheetId: String(env.ORDER_SHEET_ID || '').trim(),
+    promoOrderKey: String(env.PROMO_ORDER_KEY || ''),
   };
 }
 

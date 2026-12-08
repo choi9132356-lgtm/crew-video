@@ -4,6 +4,7 @@ import { seoulStamp } from './seoul.js';
 import { validateOrder } from './validate.js';
 import { notifyOrderWebhook } from './webhook.js';
 import { appendOrderToSheet } from './sheet.js';
+import { resolveOrderCategory } from './promo.js';
 import { createTestPayments, newTestPaymentId } from './portone.js';
 
 function httpError(message, code, status, fields) {
@@ -121,6 +122,7 @@ export function createOrderService({
         priceKrw: config.priceKrw,
         addonSquareKrw: config.addonSquareKrw,
       });
+      const category = resolveOrderCategory(input?.promo, config.promoOrderKey);
       const paymentMethod = input.paymentMethod ?? 'bank_transfer';
       if (paymentMethod !== 'bank_transfer' && (paymentMethod !== 'card' || !payments)) {
         throw httpError('사용할 수 있는 결제수단을 선택해 주세요.', 'validation', 400,
@@ -174,6 +176,8 @@ export function createOrderService({
         price_total: orderInput.price_total,
         lyrics: orderInput.lyrics,
         priceKrw: orderInput.priceKrw,
+        orderCategory: category.orderCategory,
+        orderCategoryLabel: category.orderCategoryLabel,
         policyVersion: orderInput.policyVersion,
         refundPolicyAgreed: orderInput.refundPolicyAgreed,
         refundPolicyAgreedAt: stamp.iso,

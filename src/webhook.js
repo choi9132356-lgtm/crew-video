@@ -26,6 +26,8 @@ export function orderWebhookPayload(order, folderId, includePayment = false) {
     price_base: order.price_base,
     price_addon: order.price_addon,
     price_total: order.price_total,
+    orderCategory: order.orderCategory || 'general',
+    orderCategoryLabel: order.orderCategoryLabel || '일반주문',
     ...(includePayment ? {
       paymentMethod: order.paymentMethod || 'bank_transfer',
       paymentStatus: order.paymentStatus || 'awaiting_transfer',

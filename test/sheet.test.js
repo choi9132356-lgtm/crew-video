@@ -22,9 +22,9 @@ const order = {
   files: { audio: { name: '+song.mp3' }, cover: { name: 'cover.png' } },
 };
 
-test('시트 행은 18열이고 수식 문자를 이스케이프한다', () => {
+test('시트 행은 19열이고 수식 문자를 이스케이프한다', () => {
   const row = buildOrderSheetRow(order, 'folder"id');
-  assert.equal(row.length, 18);
+  assert.equal(row.length, 19);
   assert.equal(row[0], '2026-12-06 21:05');
   assert.equal(row[1], 'CDE-20261206-AB23CD');
   assert.equal(row[2], "'=블루");
@@ -42,6 +42,7 @@ test('시트 행은 18열이고 수식 문자를 이스케이프한다', () => {
   assert.equal(row[15], "'@가사\n두 줄");
   assert.equal(row[16], '=HYPERLINK("https://drive.google.com/drive/folders/folder""id","폴더 ""이름""")');
   assert.equal(row[17], '');
+  assert.equal(row[18], '일반주문');
   assert.equal(sheetText('-메모'), "'-메모");
 });
 
@@ -57,12 +58,15 @@ test('카드 결제와 알 수 없는 값은 그대로 적되 수식은 막는�
     lyrics: '가사',
     files: { audio: { name: 'a.mp3' }, cover: { name: 'c.png' } },
     folderName: '폴더',
+    orderCategory: 'free_promo',
+    orderCategoryLabel: '크루다에라_무료',
   }, 'abc');
   assert.equal(row[5], '타이포그래피형');
   assert.equal(row[6], 'N');
   assert.equal(row[10], '카드결제');
   assert.equal(row[11], '결제 완료');
   assert.equal(row[12], 'N');
+  assert.equal(row[18], '크루다에라_무료');
 
   const custom = buildOrderSheetRow({
     ...order,
@@ -101,11 +105,11 @@ test('시트 ID가 없으면 요청하지 않고, 403이어도 예외를 던지�
   });
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.match(seen.url, /spreadsheets\/sheet%20id\/values\//);
-  assert.match(decodeURIComponent(seen.url), /주문!A:R:append/);
+  assert.match(decodeURIComponent(seen.url), /주문!A:S:append/);
   assert.match(seen.url, /valueInputOption=USER_ENTERED/);
   assert.match(seen.url, /insertDataOption=INSERT_ROWS/);
   assert.equal(seen.options.headers.Authorization, 'Bearer drive-token');
   const body = JSON.parse(seen.options.body);
-  assert.equal(body.values[0].length, 18);
+  assert.equal(body.values[0].length, 19);
   assert.equal(body.values[0][9], 5000);
 });
