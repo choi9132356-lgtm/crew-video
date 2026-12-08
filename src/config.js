@@ -79,6 +79,7 @@ export function loadConfig(env = process.env) {
     rateLimit: positiveInt(env.ORDER_RATE_LIMIT, 8),
     orderWebhookUrl: String(env.ORDER_WEBHOOK_URL || '').trim(),
     orderWebhookSecret: String(env.ORDER_WEBHOOK_SECRET || ''),
+    orderSheetId: String(env.ORDER_SHEET_ID || '').trim(),
   };
 }
 

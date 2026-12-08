@@ -332,5 +332,6 @@ export function createGoogleDrive(config, deps = {}) {
       }
       return location;
     },
+    getAccessToken: accessToken,
   };
 }
