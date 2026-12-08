@@ -3,6 +3,7 @@ import { buildFolderName, createOrderId, isDriveId, isOrderId, storedFileName } 
 import { seoulStamp } from './seoul.js';
 import { validateOrder } from './validate.js';
 import { notifyOrderWebhook } from './webhook.js';
+import { appendOrderToSheet } from './sheet.js';
 import { createTestPayments, newTestPaymentId } from './portone.js';
 
 function httpError(message, code, status, fields) {
@@ -277,6 +278,12 @@ export function createOrderService({
       await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
       console.log(`주문 접수 ${orderId}`);
       notifyOrderWebhook(config, order, folderId);
+      appendOrderToSheet({
+        config,
+        order,
+        folderId,
+        getAccessToken: typeof drive.getAccessToken === 'function' ? () => drive.getAccessToken() : null,
+      });
       return receiptOf(order, config.bank);
     }),
 
