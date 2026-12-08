@@ -4,6 +4,7 @@ import express from 'express';
 import { isAllowedOrigin } from './config.js';
 import { createDrive } from './drive/index.js';
 import { createOrderService } from './orders.js';
+import { promoKeyMatches } from './promo.js';
 import { createTestPaymentRouter } from './portone-preview.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -70,6 +71,10 @@ export function createApp({ config, drive = createDrive(config), orders = create
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
+  });
+
+  app.get('/api/promo', (req, res) => {
+    res.json({ promo: promoKeyMatches(req.query.key, config.promoOrderKey) });
   });
 
   app.get('/api/status', async (_req, res, next) => {

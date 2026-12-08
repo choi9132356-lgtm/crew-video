@@ -149,6 +149,8 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal(order.price_addon, 0);
     assert.equal(order.price_total, 3500);
     assert.equal(order.priceKrw, 3500);
+    assert.equal(order.orderCategory, 'general');
+    assert.equal(order.orderCategoryLabel, '일반주문');
     assert.equal(order.refundPolicyAgreed, true);
     assert.match(order.refundPolicyAgreedAt, /\+09:00$/);
     assert.equal(order.termsAgreed, true);
@@ -376,6 +378,39 @@ test('카드 설정이 없으면 서버가 카드 주문 생성을 거절한다'
     assert.ok((await denied.json()).fields.paymentMethod);
     const status = await (await fetch(`${ctx.base}/api/status`)).json();
     assert.equal(status.used, 0);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('프로모 키가 맞을 때만 무료 홍보 주문으로 기록한다', async () => {
+  const ctx = await boot({ PROMO_ORDER_KEY: 'owner-secret' });
+  try {
+    assert.equal((await (await fetch(`${ctx.base}/api/promo?key=owner-secret`)).json()).promo, true);
+    assert.equal((await (await fetch(`${ctx.base}/api/promo?key=nope`)).json()).promo, false);
+    assert.equal((await (await fetch(`${ctx.base}/api/promo`)).json()).promo, false);
+
+    const spoofed = await placeOrder(ctx, orderBody({ orderCategory: 'free_promo', promo: 'nope' }));
+    let saved = JSON.parse(await ctx.drive.readText(
+      (await ctx.drive.listChildren(spoofed.created.folderId)).find((item) => item.name === 'order.json').id,
+    ));
+    assert.equal(saved.orderCategory, 'general');
+    assert.equal(saved.orderCategoryLabel, '일반주문');
+    assert.equal(Object.hasOwn(saved, 'promo'), false);
+    assert.equal(Object.hasOwn(saved, 'orderCategory'), true);
+
+    const promo = await placeOrder(ctx, orderBody({
+      orderCategory: 'general',
+      promo: 'owner-secret',
+      songTitle: '홍보곡',
+    }));
+    saved = JSON.parse(await ctx.drive.readText(
+      (await ctx.drive.listChildren(promo.created.folderId)).find((item) => item.name === 'order.json').id,
+    ));
+    assert.equal(saved.orderCategory, 'free_promo');
+    assert.equal(saved.orderCategoryLabel, '크루다에라_무료');
+    assert.equal(saved.priceKrw, 3500);
+    assert.equal(Object.hasOwn(saved, 'promo'), false);
   } finally {
     await ctx.close();
   }

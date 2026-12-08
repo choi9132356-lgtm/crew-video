@@ -32,6 +32,7 @@ for (const sample of document.querySelectorAll('[data-youtube-id]')) {
   });
 }
 
+const promoKey = new URLSearchParams(location.search).get('promo') || '';
 let unitPrice = 3500;
 let addonPrice = 1500;
 let pending = null;
@@ -460,6 +461,7 @@ form.addEventListener('submit', async (event) => {
         termsAgreed: form.termsAgreed.checked,
         customWithdrawalAgreed: form.customWithdrawalAgreed.checked,
         policyVersion: form.policyVersion.value,
+        ...(promoKey ? { promo: promoKey } : {}),
         fax_number: form.fax_number.value,
         audio: { name: audio.name, mimeType: audio.type, size: audio.size },
         cover: { name: cover.name, mimeType: cover.type, size: cover.size },
@@ -503,4 +505,16 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+async function loadPromoNotice() {
+  if (!promoKey) return;
+  try {
+    const response = await fetch(`/api/promo?${new URLSearchParams({ key: promoKey })}`);
+    const data = await response.json();
+    if (data.promo) document.querySelector('#promo-notice').hidden = false;
+  } catch {
+    // A failed check stays a normal order. The key is not shown.
+  }
+}
+
 loadStatus();
+loadPromoNotice();
