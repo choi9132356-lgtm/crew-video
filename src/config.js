@@ -1,3 +1,4 @@
+const MAX_DAILY_ORDERS = 3;
 const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
 const COVER_MAX_BYTES = 15 * 1024 * 1024;
 
@@ -62,7 +63,7 @@ export function loadConfig(env = process.env) {
     serviceAccountJson: env.GOOGLE_SERVICE_ACCOUNT_JSON || '',
     rootFolderId: (env.DRIVE_ROOT_FOLDER_ID || '').trim(),
     sharedDriveId: (env.DRIVE_SHARED_DRIVE_ID || '').trim(),
-    dailyCap: positiveInt(env.DAILY_ORDER_CAP, 5),
+    dailyCap: Math.min(positiveInt(env.DAILY_ORDER_CAP, MAX_DAILY_ORDERS), MAX_DAILY_ORDERS),
     priceKrw: positiveInt(env.PRICE_KRW, 3500),
     addonSquareKrw: positiveInt(env.ADDON_SQUARE_KRW, 1500),
     bank: {
