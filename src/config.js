@@ -1,4 +1,4 @@
-const MAX_DAILY_ORDERS = 3;
+const MAX_DAILY_ORDERS = 5;
 const AUDIO_MAX_BYTES = 20 * 1024 * 1024;
 const COVER_MAX_BYTES = 15 * 1024 * 1024;
 
