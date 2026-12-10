@@ -48,7 +48,7 @@ test('서버가 발급한 테스트 요청만 조회하고 포트원 응답을 �
   assert.match(await (await fetch(`${base}/test-payment`)).text(), /KG이니시스 카드 결제 테스트/);
   assert.equal((await post('start', {}, 'https://example.com')).status, 403);
   const intent = await (await post('start', { totalAmount: 1 })).json();
-  assert.equal(intent.checkout.totalAmount, 3500);
+  assert.equal(intent.checkout.totalAmount, 4000);
   assert.equal(intent.checkout.payMethod, 'CARD');
   assert.ok(!JSON.stringify(intent).includes(env.PORTONE_TEST_API_SECRET));
   const { paymentId } = intent.checkout;
@@ -60,7 +60,7 @@ test('서버가 발급한 테스트 요청만 조회하고 포트원 응답을 �
     channel: { type: 'TEST', key: env.PORTONE_TEST_CHANNEL_KEY },
     currency: 'KRW',
     method: { type: 'PaymentMethodCard' },
-    amount: { total: 3500 },
+    amount: { total: 4000 },
     status: 'PAID',
   };
   const request = { paymentId, proof: intent.proof };

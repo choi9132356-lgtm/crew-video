@@ -76,8 +76,8 @@ export function loadConfig(env = process.env) {
     rootFolderId: (env.DRIVE_ROOT_FOLDER_ID || '').trim(),
     sharedDriveId: (env.DRIVE_SHARED_DRIVE_ID || '').trim(),
     dailyCap: Math.min(positiveInt(env.DAILY_ORDER_CAP, MAX_DAILY_ORDERS), MAX_DAILY_ORDERS),
-    priceKrw: positiveInt(env.PRICE_KRW, 3500),
-    addonSquareKrw: positiveInt(env.ADDON_SQUARE_KRW, 1500),
+    priceKrw: positiveInt(env.PRICE_KRW, 4000),
+    addonSquareKrw: positiveInt(env.ADDON_SQUARE_KRW, 2000),
     bank: {
       bankName: env.BANK_NAME || '',
       account: env.BANK_ACCOUNT || '',

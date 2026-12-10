@@ -33,8 +33,8 @@ for (const sample of document.querySelectorAll('[data-youtube-id]')) {
 }
 
 const promoKey = new URLSearchParams(location.search).get('promo') || '';
-let unitPrice = 3500;
-let addonPrice = 1500;
+let unitPrice = 4000;
+let addonPrice = 2000;
 let pending = null;
 
 function won(amount) {
