@@ -44,12 +44,18 @@ function receiptOf(order, bank) {
 
 async function todayFolders(drive, layout, date) {
   const prefix = `${date}_`;
-  const groups = await Promise.all([
-    drive.listChildFolders(layout.inboxId, prefix),
-    drive.listChildFolders(layout.workingId, prefix),
-    drive.listChildFolders(layout.doneId, prefix),
-  ]);
-  return groups.flat().sort(byCreated);
+  const parents = [layout.inboxId, layout.workingId, layout.doneId];
+  const groups = await Promise.all(parents.map(async (parentId) => {
+    const [direct, categories] = await Promise.all([
+      drive.listChildFolders(parentId, prefix),
+      drive.listChildFolders(parentId, '일반주문'),
+    ]);
+    const generalOrders = await Promise.all(categories
+      .filter((folder) => folder.name === '일반주문')
+      .map((folder) => drive.listChildFolders(folder.id, prefix)));
+    return direct.concat(...generalOrders);
+  }));
+  return [...new Map(groups.flat().map((folder) => [folder.id, folder])).values()].sort(byCreated);
 }
 
 async function sleep(ms) {

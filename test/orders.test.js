@@ -231,13 +231,19 @@ test('잘못된 입력, 허니팟, 다른 사이트 주소는 폴더를 만들�
   }
 });
 
-test('하루 상한은 주문접수와 제작중 폴더를 합쳐 세고, 취소하면 자리가 돌아온다', async () => {
-  const ctx = await boot({ DAILY_ORDER_CAP: '2' });
+test('하루 상한은 일반주문 하위도 세고 무료 및 지난 날짜 주문은 제외한다', async () => {
+  const ctx = await boot({ DAILY_ORDER_CAP: '3' });
   try {
     const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
-    await ctx.drive.createFolder(layout.workingId, `${seoulStamp().date}_이미_제작중`);
+    const datePrefix = seoulStamp().date;
+    await ctx.drive.createFolder(layout.workingId, `${datePrefix}_이미_제작중`);
+    const general = await ctx.drive.createFolder(layout.doneId, '일반주문');
+    await ctx.drive.createFolder(general.id, `${datePrefix}_완성한_주문`);
+    await ctx.drive.createFolder(general.id, '20200101_지난_주문');
+    const free = await ctx.drive.createFolder(layout.doneId, '크루다에라_무료');
+    await ctx.drive.createFolder(free.id, `${datePrefix}_무료_주문`);
     const status = await (await fetch(`${ctx.base}/api/status`)).json();
-    assert.equal(status.used, 1);
+    assert.equal(status.used, 2);
     assert.equal(status.remaining, 1);
 
     await placeOrder(ctx, orderBody({ songTitle: '둘째' }));
@@ -247,7 +253,7 @@ test('하루 상한은 주문접수와 제작중 폴더를 합쳐 세고, 취소
     assert.equal(page.status, 200);
     assert.match(await page.text(), /가사 영상 주문/);
 
-    const closed = await postOrder(ctx.base, orderBody({ songTitle: '셋째' }));
+    const closed = await postOrder(ctx.base, orderBody({ songTitle: '한도 초과' }));
     assert.equal(closed.status, 409);
     assert.equal((await closed.json()).error, 'closed');
 
