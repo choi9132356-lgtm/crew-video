@@ -422,6 +422,40 @@ test('프로모 키가 맞을 때만 무료 홍보 주문으로 기록한다', a
   }
 });
 
+test('이퀄라이저형 주문의 키와 1:1 옵션 가격을 그대로 저장한다', async () => {
+  const ctx = await boot();
+  try {
+    const { created, receipt } = await placeOrder(ctx, orderBody({ video_type: 'equalizer', addon_square: true }));
+    assert.equal(receipt.video_type, 'equalizer');
+    assert.equal(receipt.price_total, 5000);
+    const files = await ctx.drive.listChildren(created.folderId);
+    const order = JSON.parse(await ctx.drive.readText(files.find((file) => file.name === 'order.json').id));
+    assert.equal(order.video_type, 'equalizer');
+    assert.equal(order.price_base, 3500);
+    assert.equal(order.price_addon, 1500);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('이지페이 심사용 채널은 완전한 설정으로 활성화할 때만 노출한다', async () => {
+  const settings = {
+    PORTONE_KICC_REVIEW_STORE_ID: 'store-example',
+    PORTONE_KICC_REVIEW_CHANNEL_KEY: 'channel-key-example',
+  };
+  assert.equal(loadConfig(settings).kiccReview, null);
+  assert.equal(loadConfig({ PORTONE_KICC_REVIEW_ENABLED: 'true' }).kiccReview, null);
+  const ctx = await boot({ ...settings, PORTONE_KICC_REVIEW_ENABLED: 'true' });
+  try {
+    const status = await (await fetch(`${ctx.base}/api/status`)).json();
+    assert.equal(status.testPayment, false);
+    assert.deepEqual(status.kiccReview, { storeId: 'store-example', channelKey: 'channel-key-example' });
+    assert.equal((await postOrder(ctx.base, orderBody({ paymentMethod: 'card' }))).status, 400);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test('운영 환경의 mock 모드는 주문을 받지 않는다', async () => {
   const ctx = await boot({ NODE_ENV: 'production', GOOGLE_AUTH_MODE: 'mock' });
   try {

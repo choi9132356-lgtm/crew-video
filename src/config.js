@@ -27,6 +27,10 @@ export const VIDEO_STYLES = {
     label: '타이포그래피형',
     description: '커버 위로 가사 글자가 움직이는 타이포그래피 영상',
   },
+  equalizer: {
+    label: '이퀄라이저형',
+    description: '앨범 커버 아래 이퀄라이저가 음악에 맞춰 움직이고, 오른쪽에 가사가 흐르는 영상',
+  },
 };
 
 function positiveInt(value, fallback) {
@@ -49,8 +53,16 @@ export function loadConfig(env = process.env) {
     apiSecret: (env.PORTONE_TEST_API_SECRET || '').trim(),
   };
 
+  const kiccReview = {
+    storeId: (env.PORTONE_KICC_REVIEW_STORE_ID || '').trim(),
+    channelKey: (env.PORTONE_KICC_REVIEW_CHANNEL_KEY || '').trim(),
+  };
+
   return {
     nodeEnv,
+    kiccReview: env.PORTONE_KICC_REVIEW_ENABLED === 'true'
+      && kiccReview.storeId.startsWith('store-') && kiccReview.channelKey.startsWith('channel-key-')
+      ? kiccReview : null,
     production,
     onRailway,
     port: positiveInt(env.PORT, 3000),

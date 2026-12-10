@@ -75,7 +75,7 @@ export function validateOrder(input, prices) {
     errors.email = '이메일 형식을 확인해 주세요.';
   }
 
-  if (!VIDEO_STYLES[videoType]) errors.video_type = '영상 종류를 골라 주세요.';
+  if (!Object.hasOwn(VIDEO_STYLES, videoType)) errors.video_type = '영상 종류를 골라 주세요.';
 
   if (input.refundPolicyAgreed !== true) errors.refundPolicyAgreed = '환불 정책을 확인하고 동의해 주세요.';
   if (input.termsAgreed !== true) errors.termsAgreed = '서비스 이용약관을 확인하고 동의해 주세요.';

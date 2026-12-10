@@ -79,7 +79,11 @@ export function createApp({ config, drive = createDrive(config), orders = create
 
   app.get('/api/status', async (_req, res, next) => {
     try {
-      res.json({ ...(await orders.getStatus()), testPayment: Boolean(config.testPayment) });
+      res.json({
+        ...(await orders.getStatus()),
+        testPayment: Boolean(config.testPayment),
+        ...(config.kiccReview ? { kiccReview: config.kiccReview } : {}),
+      });
     } catch (error) {
       next(error);
     }

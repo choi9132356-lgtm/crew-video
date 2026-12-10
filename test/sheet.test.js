@@ -22,9 +22,9 @@ const order = {
   files: { audio: { name: '+song.mp3' }, cover: { name: 'cover.png' } },
 };
 
-test('시트 행은 19열이고 수식 문자를 이스케이프한다', () => {
+test('시트는 기존 열을 보존하고 T열에 영상 유형 키를 기록한다', () => {
   const row = buildOrderSheetRow(order, 'folder"id');
-  assert.equal(row.length, 19);
+  assert.equal(row.length, 20);
   assert.equal(row[0], '2026-12-06 21:05');
   assert.equal(row[1], 'CDE-20261206-AB23CD');
   assert.equal(row[2], "'=블루");
@@ -43,6 +43,10 @@ test('시트 행은 19열이고 수식 문자를 이스케이프한다', () => {
   assert.equal(row[16], '=HYPERLINK("https://drive.google.com/drive/folders/folder""id","폴더 ""이름""")');
   assert.equal(row[17], '');
   assert.equal(row[18], '일반주문');
+  assert.equal(row[19], 'player');
+  const equalizer = buildOrderSheetRow({ ...order, video_type: 'equalizer' }, 'folder');
+  assert.equal(equalizer[5], '이퀄라이저형');
+  assert.equal(equalizer[19], 'equalizer');
   assert.equal(sheetText('-메모'), "'-메모");
 });
 
@@ -105,11 +109,11 @@ test('시트 ID가 없으면 요청하지 않고, 403이어도 예외를 던지�
   });
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.match(seen.url, /spreadsheets\/sheet%20id\/values\//);
-  assert.match(decodeURIComponent(seen.url), /주문!A:S:append/);
+  assert.match(decodeURIComponent(seen.url), /주문!A:T:append/);
   assert.match(seen.url, /valueInputOption=USER_ENTERED/);
   assert.match(seen.url, /insertDataOption=INSERT_ROWS/);
   assert.equal(seen.options.headers.Authorization, 'Bearer drive-token');
   const body = JSON.parse(seen.options.body);
-  assert.equal(body.values[0].length, 19);
+  assert.equal(body.values[0].length, 20);
   assert.equal(body.values[0][9], 5000);
 });

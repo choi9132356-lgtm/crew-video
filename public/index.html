@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070708">
   <title>가사 영상 주문 · CREW DA ERA</title>
-  <meta name="description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형 또는 타이포그래피형. 기본 3,500원.">
+  <meta name="description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형, 타이포그래피형, 이퀄라이저형. 기본 3,500원.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CREW DA ERA">
   <meta property="og:title" content="3,500원 리릭비디오 제작 사이트 · CREW DA ERA">
-  <meta property="og:description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형 또는 타이포그래피형. 기본 3,500원.">
+  <meta property="og:description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형, 타이포그래피형, 이퀄라이저형. 기본 3,500원.">
   <meta property="og:url" content="https://video.movieday.co.kr/">
   <meta property="og:image" content="https://video.movieday.co.kr/og-lyric-video.png">
   <meta property="og:image:width" content="1080">
@@ -21,7 +21,7 @@
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="3,500원 리릭비디오 제작 사이트 · CREW DA ERA">
-  <meta name="twitter:description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형 또는 타이포그래피형. 기본 3,500원.">
+  <meta name="twitter:description" content="크루다에라 16:9 풀버전 가사 영상 주문. 플레이어형, 타이포그래피형, 이퀄라이저형. 기본 3,500원.">
   <meta name="twitter:image" content="https://video.movieday.co.kr/og-lyric-video.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +41,7 @@
       <p class="banner">베타 운영 중 · 현재 계좌이체만 가능 · 입금 확인 후 제작</p>
       <ul class="facts">
         <li><b data-price>3,500원</b><span>16:9 기본</span></li>
-        <li><b>플레이어 · 타이포</b><span>영상 종류를 고르세요</span></li>
+        <li><b>영상 3종</b><span>영상 종류를 고르세요</span></li>
         <li><b>하루 <span data-cap>5</span>팀</b><span data-remaining>자리 확인 중</span></li>
       </ul>
       <p class="links">
@@ -49,7 +49,7 @@
         <a href="https://www.youtube.com/@crewdaera909" target="_blank" rel="noopener">유튜브</a>
       </p>
       <section class="video-samples" aria-labelledby="video-samples-title">
-        <h2 id="video-samples-title">제작 샘플</h2>
+        <h2 id="video-samples-title">제작 사례</h2>
         <details class="video-sample" data-youtube-id="Ot8rXIA7r10">
           <summary>플레이어형</summary>
           <div class="video-sample-player"></div>
@@ -59,6 +59,10 @@
           <summary>타이포그래피형</summary>
           <div class="video-sample-player"></div>
           <a href="https://www.youtube.com/watch?v=stsnaWY41_g" target="_blank" rel="noopener">유튜브에서 보기 (새 탭)</a>
+        </details>
+        <details class="video-sample">
+          <summary>이퀄라이저형</summary>
+          <p class="fine">제작 영상 준비 중입니다.</p>
         </details>
       </section>
     </header>
@@ -90,6 +94,7 @@
             <span class="type-copy">
               <b>플레이어형</b>
               <small>커버와 CD, 재생 버튼, 가사가 함께 흘러가는 뮤직 플레이어 영상</small>
+              <small data-price>3,500원</small>
             </span>
           </label>
           <label class="choice type-card">
@@ -98,6 +103,16 @@
             <span class="type-copy">
               <b>타이포그래피형</b>
               <small>커버 위로 가사 글자가 움직이는 타이포그래피 영상</small>
+              <small data-price>3,500원</small>
+            </span>
+          </label>
+          <label class="choice type-card">
+            <input type="radio" name="video_type" value="equalizer">
+            <img data-preview-src="/sample-equalizer.webp" alt="이퀄라이저형 예시 화면" width="960" height="540" hidden>
+            <span class="type-copy">
+              <b>이퀄라이저형</b>
+              <small>앨범 커버 아래 이퀄라이저가 음악에 맞춰 움직이고, 오른쪽에 가사가 흐르는 영상</small>
+              <small data-price>3,500원</small>
             </span>
           </label>
           <p class="error"></p>
@@ -220,6 +235,11 @@
         <p class="fine" id="test-payment-link" hidden><a href="/test-payment">KG이니시스 테스트 결제창 열기</a></p>
         <p class="fine">주문 후에 입금 계좌가 나옵니다. 입금 확인 전에도 파일은 드라이브에 도착해 있습니다. <a href="/privacy">개인정보처리방침</a></p>
       </form>
+      <div id="kicc-review" class="panel fine" hidden>
+        <button class="copy" type="button" id="kicc-review-open" disabled>이지페이 신용카드 결제창 열기</button>
+        <p>심사용 테스트 결제창입니다. 실제 주문은 계좌이체로 접수해 주세요.</p>
+        <p role="status" id="kicc-review-status"></p>
+      </div>
 
       <section class="panel" id="card-payment" hidden>
         <h2>신용카드 결제 테스트</h2>
@@ -268,6 +288,6 @@
       </dl>
     </footer>
   </div>
-  <script src="/app.js?v=2026-12-07-card-orders" type="module"></script>
+  <script src="/app.js?v=equalizer-kicc" type="module"></script>
 </body>
 </html>

@@ -98,6 +98,8 @@ h2 {
 .video-sample-player { margin: 0 12px; }
 .video-sample-player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .video-sample a { display: inline-block; padding: 12px; color: var(--purple); font-size: 14px; }
+.video-sample > p { margin: 0 12px 12px; }
+.type-card img[hidden] { display: none; }
 .site-footer { margin-top: 28px; font-size: 14px; }
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .site-footer nav a { display: inline-flex; min-height: 44px; align-items: center; }

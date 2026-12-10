@@ -292,7 +292,9 @@ npm test
 
 본문은 `orderId`, `artistName`, `songTitle`, `email`, `priceKrw`, `videoTypeLabel`, `folderName`, `folderId`, `createdAt`, `video_type`, `addon_square`, `price_base`, `price_addon`, `price_total` 입니다. `priceKrw`와 `price_total`은 같은 합계입니다. `Content-Type`은 `application/json`입니다. 비밀이 있으면 헤더는 `X-Order-Signature: t=<unix초>,v1=<hex>` 입니다. `v1`은 `HMAC-SHA256`으로 `${t}.${본문}`을 서명하고, 키는 `ORDER_WEBHOOK_SECRET`의 UTF-8 바이트입니다. Bearer 헤더는 쓰지 않습니다.
 
-`ORDER_SHEET_ID`가 있으면 같은 시점(접수 완료)에 구글 시트 `주문` 탭 A~S열에 한 줄을 추가합니다. S열은 구분(일반주문 또는 크루다에라_무료)입니다. 드라이브와 같은 구글 로그인 토큰을 쓰고, 시트는 이 앱이 만든 것이어야 합니다. 시트 기록이 실패하거나 변수가 비어 있어도 고객 주문은 그대로 성공합니다.
+`ORDER_SHEET_ID`가 있으면 같은 시점(접수 완료)에 구글 시트 `주문` 탭 A~T열에 한 줄을 추가합니다. S열은 주문 구분이고 T열(`video_type`)에는 영상 유형 키가 기록됩니다. 기존 영상명 표시 열은 그대로 사용합니다. 드라이브와 같은 구글 로그인 토큰을 쓰고, 시트는 이 앱이 만든 것이어야 합니다. 시트 기록이 실패하거나 변수가 비어 있어도 고객 주문은 그대로 성공합니다.
+
+이지페이 심사용 결제창은 포트원 V2 이지페이 국내 일반결제 테스트 채널을 만든 뒤 Railway에 `PORTONE_KICC_REVIEW_STORE_ID`와 `PORTONE_KICC_REVIEW_CHANNEL_KEY`를 넣고 `PORTONE_KICC_REVIEW_ENABLED=true`로 활성화합니다. 심사용 버튼은 선택한 상품의 판매가로 결제창만 열며 실제 주문 접수와 분리됩니다. 포트원에서 테스트 환경인지 확인한 채널 키를 사용하고 심사 확인이 끝나면 활성화 변수를 끕니다.
 
 주문은 기본적으로 `orderCategory`가 `general`(일반주문)입니다. 공개 주문 화면에는 무료 주문을 고르는 칸이 없습니다. `PROMO_ORDER_KEY`를 정한 뒤 `https://video.movieday.co.kr/?promo=그값` 으로 열면 그 주문만 `free_promo`(크루다에라_무료)로 기록되고, 화면에 `크루다에라 무료 홍보 주문`이 보입니다. 키가 다르거나 변수가 비어 있으면 일반주문입니다. 가격과 결제 방식은 그대로입니다. 이 키는 로그에 남기지 마세요.
 

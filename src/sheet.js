@@ -78,6 +78,7 @@ export function buildOrderSheetRow(order, folderId) {
     link,
     '',
     sheetText(order.orderCategoryLabel || ORDER_CATEGORIES[order.orderCategory] || ORDER_CATEGORIES.general),
+    sheetText(order.video_type),
   ];
 }
 
@@ -95,7 +96,7 @@ export function appendOrderToSheet({
       throw new Error('드라이브 접근 토큰을 가져올 수 없습니다.');
     }
     const token = await getAccessToken();
-    const range = encodeURIComponent('주문!A:S');
+    const range = encodeURIComponent('주문!A:T');
     const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

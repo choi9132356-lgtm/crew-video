@@ -14,6 +14,9 @@ const cardStatus = document.querySelector('#card-status');
 const payCard = document.querySelector('#pay-card');
 const verifyCard = document.querySelector('#verify-card');
 const cardStorageKey = 'crew-card-order';
+const equalizerPreview = document.querySelector('[data-preview-src]');
+equalizerPreview.addEventListener('load', () => { equalizerPreview.hidden = false; }, { once: true });
+equalizerPreview.src = equalizerPreview.dataset.previewSrc;
 let cardSdk;
 let checkout;
 
@@ -294,6 +297,7 @@ async function loadStatus() {
     unitPrice = status.priceKrw || unitPrice;
     addonPrice = Number.isFinite(status.addonSquareKrw) ? status.addonSquareKrw : addonPrice;
     applyPrices();
+    if (status.kiccReview && !promoKey) initializeKiccReview(status.kiccReview);
     const capNode = document.querySelector('[data-cap]');
     if (capNode) capNode.textContent = String(status.cap);
     const remaining = document.querySelector('[data-remaining]');
@@ -327,6 +331,42 @@ async function loadStatus() {
   } catch {
     document.querySelector('#setup-copy').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
     show('setup');
+  }
+}
+
+async function initializeKiccReview(channel) {
+  const panel = document.querySelector('#kicc-review');
+  const button = document.querySelector('#kicc-review-open');
+  const message = document.querySelector('#kicc-review-status');
+  panel.hidden = false;
+  try {
+    const sdk = await import('https://cdn.portone.io/v2/browser-sdk.esm.js');
+    button.disabled = false;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      message.textContent = '';
+      const style = form.querySelector('[name="video_type"]:checked')?.closest('label').querySelector('b').textContent
+        || '플레이어형';
+      try {
+        const response = await sdk.requestPayment({
+          storeId: channel.storeId,
+          channelKey: channel.channelKey,
+          paymentId: crypto.randomUUID(),
+          orderName: `크루다에라 ${style}`,
+          totalAmount: unitPrice + (form.addon_square.checked ? addonPrice : 0),
+          currency: 'KRW',
+          payMethod: 'CARD',
+          redirectUrl: new URL('/', location.origin).href,
+        });
+        if (response?.code) message.textContent = '심사용 결제창이 닫혔거나 요청을 완료하지 못했어요.';
+      } catch {
+        message.textContent = '이지페이 결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  } catch {
+    message.textContent = '결제 모듈을 불러오지 못했어요. 페이지를 새로고침해 주세요.';
   }
 }
 
