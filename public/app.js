@@ -14,9 +14,6 @@ const cardStatus = document.querySelector('#card-status');
 const payCard = document.querySelector('#pay-card');
 const verifyCard = document.querySelector('#verify-card');
 const cardStorageKey = 'crew-card-order';
-const equalizerPreview = document.querySelector('[data-preview-src]');
-equalizerPreview.addEventListener('load', () => { equalizerPreview.hidden = false; }, { once: true });
-equalizerPreview.src = equalizerPreview.dataset.previewSrc;
 let cardSdk;
 let checkout;
 
