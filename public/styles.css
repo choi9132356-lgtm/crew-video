@@ -55,21 +55,13 @@ main { min-width: 0; }
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
-.ko {
-  display: block;
-  margin-top: 8px;
-  font-family: "Black Han Sans", sans-serif;
-  font-size: clamp(28px, 6vw, 40px);
-  font-weight: 400;
-  color: var(--acid);
-}
 h1 { margin: 0; }
 .studio-credit {
-  margin: 4px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: clamp(16px, 3vw, 22px);
 }
-.studio-credit strong { color: var(--ink); }
+.studio-credit strong { color: var(--acid); }
 h2 {
   margin: 0 0 8px;
   font-size: 28px;
