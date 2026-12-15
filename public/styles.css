@@ -64,6 +64,12 @@ main { min-width: 0; }
   color: var(--acid);
 }
 h1 { margin: 0; }
+.studio-credit {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.studio-credit strong { color: var(--ink); }
 h2 {
   margin: 0 0 8px;
   font-size: 28px;
