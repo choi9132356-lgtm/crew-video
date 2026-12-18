@@ -299,6 +299,9 @@ test('정책 페이지가 열리고 주문 화면에서 연결된다', async () 
     assert.match(html, /구글 드라이브/);
     const home = await (await fetch(`${ctx.base}/`)).text();
     assert.match(home, /href="\/privacy"/);
+    assert.match(home, /id="lyrics-notice"/);
+    assert.match(home, /실제 노래에 나오는 가사 외에 다른 글씨/);
+    assert.match(home, /가사 외 다른 글씨를 입력해 싱크가 맞지 않는 경우 환불이 불가합니다/);
     assert.match(home, /226-34-01829/);
     assert.match(home, /name="policyVersion" value="2026-12-07"/);
     for (const [route, title] of [['/terms', '서비스 이용약관'], ['/refund', '환불 정책']]) {
