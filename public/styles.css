@@ -169,6 +169,12 @@ input:focus, textarea:focus, button:focus-visible, .choice:focus-within {
   color: var(--ink);
   font-size: 14px;
 }
+#lyrics-notice strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--acid);
+  font-weight: 750;
+}
 .drop {
   position: relative;
   display: flex;
