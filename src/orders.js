@@ -21,7 +21,7 @@ function byCreated(a, b) {
   return String(a.id).localeCompare(String(b.id));
 }
 
-function receiptOf(order) {
+function receiptOf(order, bank) {
   return {
     orderId: order.orderId,
     artistName: order.artistName,
@@ -36,6 +36,7 @@ function receiptOf(order) {
     price_total: order.price_total,
     priceKrw: order.priceKrw,
     folderName: order.folderName,
+    ...(order.paymentMethod === 'bank_transfer' ? { bank } : {}),
     paymentMethod: order.paymentMethod || 'bank_transfer',
     paymentStatus: order.paymentStatus || 'awaiting_transfer',
   };
@@ -121,7 +122,9 @@ export function createOrderService({
       });
       const category = resolveOrderCategory(input?.promo, config.promoOrderKey);
       const preview = config.authMode === 'mock' && !config.production && !config.onRailway && !payments;
-      const paymentMethod = category.orderCategory === 'free_promo' ? 'free' : preview ? 'preview' : 'card';
+      const transfer = config.bankTransferEnabled && input.paymentMethod === 'bank_transfer';
+      const paymentMethod = category.orderCategory === 'free_promo' ? 'free'
+        : transfer ? 'bank_transfer' : preview ? 'preview' : 'card';
       if (paymentMethod === 'card' && !payments) {
         throw httpError('카드 결제를 일시적으로 이용할 수 없습니다.', 'payment', 503);
       }
@@ -172,7 +175,8 @@ export function createOrderService({
         customWithdrawalAgreedAt: stamp.iso,
         currency: 'KRW',
         paymentMethod,
-        paymentStatus: paymentMethod === 'card' ? 'awaiting_card' : 'not_required',
+        paymentStatus: paymentMethod === 'card' ? 'awaiting_card'
+          : paymentMethod === 'bank_transfer' ? 'awaiting_transfer' : 'not_required',
         folderName,
         files: {
           audio: { name: audioName, mimeType: orderInput.audio.mimeType, size: orderInput.audio.size, driveFileId: null },
@@ -220,7 +224,7 @@ export function createOrderService({
       if (!orderFile) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       const order = JSON.parse(await drive.readText(orderFile.id));
       if (order.orderId !== orderId) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
-      if (order.status === '접수') return receiptOf(order);
+      if (order.status === '접수') return receiptOf(order, config.bank);
       if (order.status !== '업로드중' && order.status !== '카드 결제 대기') {
         throw httpError('이 주문은 이미 처리됐습니다.', 'validation', 400);
       }
@@ -276,7 +280,7 @@ export function createOrderService({
         folderId,
         getAccessToken: typeof drive.getAccessToken === 'function' ? () => drive.getAccessToken() : null,
       });
-      return receiptOf(order);
+      return receiptOf(order, config.bank);
     }),
 
     abort: withOrderLock(async ({ orderId, folderId }) => {

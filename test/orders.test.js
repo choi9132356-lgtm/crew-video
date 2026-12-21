@@ -252,8 +252,10 @@ test('기존 일일 한도 설정이 있어도 11번째 카드 주문을 받는�
     const bank = await postOrder(ctx.base, orderBody({paymentMethod:'bank_transfer'}));
     assert.equal(bank.status,400);
     const page = await (await fetch(ctx.base+'/')).text();
-    assert.doesNotMatch(page,/계좌이체|오늘은 접수가 마감|data-remaining/);
+    assert.doesNotMatch(page,/오늘은 접수가 마감|data-remaining/);
     assert.match(page,/id="order-busy"/);
+    assert.match(page,/id="payment-options"[^>]*hidden disabled/);
+    assert.equal(after.bankTransferEnabled, false);
   } finally {
     await ctx.close();
   }
@@ -467,4 +469,15 @@ test('운영 환경의 mock 모드는 주문을 받지 않는다', async () => {
   } finally {
     await ctx.close();
   }
+});
+
+test('계좌이체는 명시적으로 켜고 계좌 정보가 모두 있을 때만 복원된다', async () => {
+  const ctx = await boot({BANK_TRANSFER_ENABLED:'true', BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'});
+  try {
+    const {receipt} = await placeOrder(ctx, orderBody({paymentMethod:'bank_transfer'}));
+    assert.equal(receipt.bank.account, '123');
+    assert.equal(receipt.paymentStatus, 'awaiting_transfer');
+    assert.equal(testConfig({BANK_TRANSFER_ENABLED:'true'}).bankTransferEnabled, false);
+    assert.equal(testConfig({BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'}).bankTransferEnabled, false);
+  } finally { await ctx.close(); }
 });

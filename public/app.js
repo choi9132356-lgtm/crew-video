@@ -273,6 +273,21 @@ function showSuccess(receipt) {
       ? `16:9 풀버전 ${base} + 1:1 정사각형 ${won(receipt.price_addon || 0)}`
       : `16:9 풀버전 ${base}`;
   }
+  const bank = receipt.paymentMethod === 'bank_transfer' && receipt.bank;
+  for (const item of success.querySelectorAll('[data-bank-details]')) item.hidden = !bank;
+  if (bank) {
+    document.querySelector('#s-description').textContent = '입금이 확인되면 제작을 시작합니다.';
+    document.querySelector('#s-bank').textContent = bank.bankName;
+    document.querySelector('#s-account').textContent = bank.account;
+    document.querySelector('#s-holder').textContent = bank.holder;
+    document.querySelector('#copy').onclick = async event => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(bank.account);
+        button.textContent = '복사됨';
+      } catch { button.textContent = '직접 복사해 주세요'; }
+    };
+  }
   show('success');
   success.scrollIntoView({ block: 'start' });
 }
@@ -313,6 +328,18 @@ async function loadStatus() {
     } else if (livePayment || status.testPayment) {
       document.querySelector('.banner').textContent = livePayment ? '카드 전용 · 결제 확인 후 제작' : '테스트 카드 결제';
       submit.textContent = livePayment ? '파일 업로드 후 카드 결제하기' : '테스트 카드 결제하기';
+      if (status.bankTransferEnabled) {
+        const options = document.querySelector('#payment-options');
+        options.hidden = false;
+        options.disabled = false;
+        document.querySelector('#method-summary').textContent = '카드 · 계좌이체';
+        document.querySelector('.banner').textContent = '결제 확인 후 제작';
+        const cardLabel = submit.textContent;
+        options.addEventListener('change', () => {
+          paymentMethod = form.paymentMethod.value;
+          submit.textContent = paymentMethod === 'card' ? cardLabel : '주문 후 입금 계좌 확인';
+        });
+      }
       if (livePayment) {
         cardPanel.querySelector('h2').textContent = '카드 결제';
         cardPanel.querySelector('p').textContent = '결제 승인 후 주문이 접수됩니다. 결제창에서 금액을 확인해 주세요.';

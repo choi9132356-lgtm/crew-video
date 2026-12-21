@@ -52,6 +52,11 @@ export function loadConfig(env = process.env) {
     apiSecret: (env.PORTONE_TEST_API_SECRET || '').trim(),
   };
 
+  const bank = {
+    bankName: (env.BANK_NAME || '').trim(),
+    account: (env.BANK_ACCOUNT || '').trim(),
+    holder: (env.BANK_HOLDER || '').trim(),
+  };
   const live = {
     storeId: (env.PORTONE_LIVE_STORE_ID || '').trim(),
     channelKey: (env.PORTONE_LIVE_CHANNEL_KEY || '').trim(),
@@ -69,6 +74,8 @@ export function loadConfig(env = process.env) {
   return {
     nodeEnv,
     livePayment,
+    bank,
+    bankTransferEnabled: env.BANK_TRANSFER_ENABLED === 'true' && Object.values(bank).every(Boolean),
     kiccReview: !livePayment && env.PORTONE_KICC_REVIEW_ENABLED === 'true'
       && kiccReview.storeId.startsWith('store-') && kiccReview.channelKey.startsWith('channel-key-')
       ? kiccReview : null,

@@ -28,7 +28,7 @@
 
 ## 돈이 오가는 방식
 
-일반 주문은 카드 전용입니다. 운영 서버에 PORTONE_LIVE_STORE_ID, PORTONE_LIVE_CHANNEL_KEY, PORTONE_LIVE_API_SECRET을 지정합니다. 서버가 결제를 검증한 뒤 접수합니다. 유효한 무료 홍보 주문은 결제에서 제외됩니다.
+일반 주문은 기본적으로 카드 전용입니다. 계좌이체를 다시 표시하려면 BANK_NAME, BANK_ACCOUNT, BANK_HOLDER를 지정하고 BANK_TRANSFER_ENABLED=true로 배포합니다. 운영 서버에 PORTONE_LIVE_STORE_ID, PORTONE_LIVE_CHANNEL_KEY, PORTONE_LIVE_API_SECRET을 지정합니다. 서버가 결제를 검증한 뒤 접수합니다. 유효한 무료 홍보 주문은 결제에서 제외됩니다.
 
 ## 드라이브에 쌓이는 모습
 

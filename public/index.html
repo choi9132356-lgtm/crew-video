@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="/styles.css?v=card-only-2">
+  <link rel="stylesheet" href="/styles.css?v=card-only-3">
 </head>
 <body>
   <div class="page">
@@ -39,7 +39,7 @@
       <ul class="facts">
         <li><b data-price>4,000원</b><span>16:9 기본</span></li>
         <li><b>영상 3종</b><span>영상 종류를 고르세요</span></li>
-        <li><b>카드 결제</b><span>업로드 후 진행</span></li>
+        <li><b id="method-summary">카드 결제</b><span>업로드 후 진행</span></li>
       </ul>
       <p class="links">
         <a href="https://www.instagram.com/crew_da_era_no.1/" target="_blank" rel="noopener">인스타그램</a>
@@ -218,6 +218,12 @@
           <p class="error" id="withdrawal-error"></p>
         </div>
 
+        <fieldset class="field" id="payment-options" data-field="paymentMethod" hidden disabled>
+          <legend>결제수단</legend>
+          <label class="choice agree"><input type="radio" name="paymentMethod" value="card" checked><span>카드 결제</span></label>
+          <label class="choice agree"><input type="radio" name="paymentMethod" value="bank_transfer"><span>계좌이체</span></label>
+          <p class="error"></p>
+        </fieldset>
         <p class="form-alert" id="form-alert" hidden role="alert"></p>
         <button class="submit" type="submit">주문하기</button>
         <p class="fine" id="test-payment-link" hidden><a href="/test-payment">KG이니시스 테스트 결제창 열기</a></p>
@@ -248,7 +254,11 @@
           <div><dt>영상</dt><dd id="s-video"></dd></div>
           <div><dt>금액</dt><dd id="s-price"></dd></div>
           <div><dt>내역</dt><dd id="s-breakdown"></dd></div>
+          <div data-bank-details hidden><dt>은행</dt><dd id="s-bank"></dd></div>
+          <div data-bank-details hidden><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
+          <div data-bank-details hidden><dt>예금주</dt><dd id="s-holder"></dd></div>
         </dl>
+        <p class="fine" data-bank-details hidden>입금자명은 아티스트명과 같게 해 주세요. 메모에 주문번호를 적어 주세요.</p>
         <p class="fine">실제 제작 착수 전까지 전액 환불을 요청할 수 있어요. <a href="/refund">환불 신청 방법</a></p>
       </section>
     </main>
@@ -270,7 +280,7 @@
       </dl>
     </footer>
   </div>
-  <script src="/app.js?v=card-only-2" type="module"></script>
+  <script src="/app.js?v=card-only-3" type="module"></script>
   <dialog id="order-busy" aria-labelledby="busy-title" aria-describedby="busy-note">
     <div class="busy-top"><span class="busy-pulse" aria-hidden="true"></span><span>CREW DA ERA</span></div>
     <h2 id="busy-title" role="status">주문 정보 확인 중</h2>
