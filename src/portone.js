@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
+export function newLivePaymentId() {
+  return 'crew' + randomUUID().replaceAll('-', '');
+}
+
 export function newTestPaymentId() {
   return `crewtest${randomUUID().replaceAll('-', '')}`;
 }
@@ -22,9 +26,23 @@ export function testCheckout({ storeId, channelKey }, paymentId, totalAmount) {
 }
 
 export function createTestPayments(config, fetchPayment = globalThis.fetch) {
+  return createPayments(config, fetchPayment, false);
+}
+
+export function createLivePayments(config, fetchPayment = globalThis.fetch) {
+  return createPayments(config, fetchPayment, true);
+}
+
+function createPayments(config, fetchPayment, live) {
   if (!config) return null;
   return {
+    live,
     start(paymentId, amount) {
+      if (live) return {
+        storeId: config.storeId, channelKey: config.channelKey,
+        paymentId, totalAmount: amount, orderName: '크루다에라 가사 영상 제작',
+        currency: 'KRW', payMethod: 'CARD',
+      };
       return testCheckout(config, paymentId, amount);
     },
     async check(paymentId, amount) {
@@ -39,7 +57,8 @@ export function createTestPayments(config, fetchPayment = globalThis.fetch) {
       if (payment.status === 'FAILED' || payment.status === 'READY') return 'retry';
       if (payment.status !== 'PAID') return 'unconfirmed';
       if (payment.id !== paymentId || payment.storeId !== config.storeId
-        || payment.channel?.type !== 'TEST' || payment.channel.key !== config.channelKey
+        || payment.channel?.type !== (live ? 'LIVE' : 'TEST') || payment.channel.key !== config.channelKey
+        || (live && (payment.channel.pgMerchantId !== 'IM000451' || payment.amount?.cancelled !== 0))
         || payment.currency !== 'KRW' || payment.amount?.total !== amount
         || payment.method?.type !== 'PaymentMethodCard') return 'mismatch';
       return 'paid';

@@ -5,7 +5,7 @@ import { validateOrder } from './validate.js';
 import { notifyOrderWebhook } from './webhook.js';
 import { appendOrderToSheet } from './sheet.js';
 import { resolveOrderCategory } from './promo.js';
-import { createTestPayments, newTestPaymentId } from './portone.js';
+import { newLivePaymentId, createLivePayments, createTestPayments, newTestPaymentId } from './portone.js';
 
 function httpError(message, code, status, fields) {
   const error = new Error(message);
@@ -64,7 +64,7 @@ async function sleep(ms) {
 
 export function createOrderService({
   drive, config, now = () => new Date(), newOrderId = createOrderId,
-  payments = createTestPayments(config.testPayment),
+  payments = createLivePayments(config.livePayment) ?? createTestPayments(config.testPayment),
 }) {
   const busyFolders = new Set();
   function withOrderLock(operation) {
@@ -130,7 +130,7 @@ export function createOrderService({
       });
       const category = resolveOrderCategory(input?.promo, config.promoOrderKey);
       const paymentMethod = input.paymentMethod ?? 'bank_transfer';
-      if (paymentMethod !== 'bank_transfer' && (paymentMethod !== 'card' || !payments)) {
+      if (paymentMethod !== 'bank_transfer' && (paymentMethod !== 'card' || !payments || category.orderCategory === 'free_promo')) {
         throw httpError('사용할 수 있는 결제수단을 선택해 주세요.', 'validation', 400,
           { paymentMethod: '사용할 수 있는 결제수단을 선택해 주세요.' });
       }
@@ -256,12 +256,15 @@ export function createOrderService({
       }
 
       if (order.paymentMethod === 'card') {
-        if (!payments) throw httpError('테스트 카드 결제가 비활성화되어 있어요.', 'payment', 503);
+        if (!payments) throw httpError('카드 결제가 비활성화되어 있어요.', 'payment', 503);
         if (!order.paymentId) {
-          order.paymentId = newTestPaymentId();
+          order.paymentId = payments.live ? newLivePaymentId() : newTestPaymentId();
           order.status = '카드 결제 대기';
           await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
           return { checkout: payments.start(order.paymentId, order.priceKrw) };
+        }
+        if (Boolean(payments.live) !== /^crew[0-9a-f]{32}$/.test(order.paymentId)) {
+          throw httpError('결제 환경이 변경되었습니다. 주문번호로 문의해 주세요.', 'payment', 409);
         }
         let state;
         try {

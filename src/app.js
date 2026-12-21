@@ -82,6 +82,7 @@ export function createApp({ config, drive = createDrive(config), orders = create
       res.json({
         ...(await orders.getStatus()),
         testPayment: Boolean(config.testPayment),
+        livePayment: Boolean(config.livePayment),
         ...(config.kiccReview ? { kiccReview: config.kiccReview } : {}),
       });
     } catch (error) {

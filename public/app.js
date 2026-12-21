@@ -15,6 +15,7 @@ const payCard = document.querySelector('#pay-card');
 const verifyCard = document.querySelector('#verify-card');
 const cardStorageKey = 'crew-card-order';
 let cardSdk;
+let livePayment = false;
 let checkout;
 
 for (const sample of document.querySelectorAll('[data-youtube-id]')) {
@@ -246,9 +247,9 @@ async function refreshRemaining() {
 
 function showSuccess(receipt) {
   const card = receipt.paymentMethod === 'card';
-  document.querySelector('#s-title').textContent = card ? '테스트 카드 결제를 확인했어요' : '입금되면 작업을 시작해요';
+  document.querySelector('#s-title').textContent = card ? (livePayment ? '카드 결제를 확인했어요' : '테스트 카드 결제를 확인했어요') : '입금되면 작업을 시작해요';
   document.querySelector('#s-description').textContent = card
-    ? '테스트 주문 접수를 완료했습니다.'
+    ? (livePayment ? '주문 접수가 완료되었습니다. 완성한 영상은 이메일로 보내드려요.' : '테스트 주문 접수를 완료했습니다.')
     : '입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.';
   for (const details of success.querySelectorAll('[data-bank-details]')) details.hidden = card;
   document.querySelector('#s-id').textContent = receipt.orderId;
@@ -300,8 +301,15 @@ async function loadStatus() {
     const remaining = document.querySelector('[data-remaining]');
     mockBanner.hidden = !status.mock;
     document.querySelector('#test-payment-link').hidden = !status.testPayment;
-    document.querySelector('#payment-options').hidden = !status.testPayment;
-    if (status.testPayment) {
+    livePayment = Boolean(status.livePayment);
+    if (livePayment && !promoKey) {
+      document.querySelector('#payment-options [value="card"] + span').textContent = '신용·체크카드';
+      cardPanel.querySelector('h2').textContent = '카드 결제';
+      cardPanel.querySelector('p').textContent = '결제 승인 후 주문이 접수됩니다. 결제창에서 금액을 확인해 주세요.';
+      document.querySelector('.banner').textContent = '카드 결제 · 계좌이체 가능';
+    }
+    document.querySelector('#payment-options').hidden = Boolean(promoKey) || !(livePayment || status.testPayment);
+    if (livePayment || status.testPayment) {
       const saved = sessionStorage.getItem(cardStorageKey);
       if (saved) {
         pending = JSON.parse(saved);
@@ -406,7 +414,7 @@ async function refreshCardOrder() {
     cardStatus.textContent = '결제창을 열어 카드 결제를 진행할 수 있어요.';
   } catch (error) {
     cardStatus.textContent = error.status === 404
-      ? '저장된 테스트 주문을 찾지 못했어요. 페이지를 새로고침해 새 주문을 시작해 주세요.'
+      ? '저장된 주문을 찾지 못했어요. 페이지를 새로고침해 새 주문을 시작해 주세요.'
       : error.message;
     if (error.status === 404) sessionStorage.removeItem(cardStorageKey);
   } finally {
@@ -418,7 +426,12 @@ payCard.addEventListener('click', async () => {
   payCard.disabled = true;
   verifyCard.disabled = true;
   try {
-    await cardSdk.requestPayment({ ...checkout, redirectUrl: new URL('/', location.origin).href });
+    const result = await cardSdk.requestPayment({ ...checkout, redirectUrl: new URL('/', location.origin).href });
+    if (result?.code) {
+      await refreshCardOrder();
+      if (checkout) cardStatus.textContent = '결제가 완료되지 않았습니다. 승인 내역을 확인한 뒤 다시 시도해 주세요.';
+      return;
+    }
   } catch {
     // Confirm the persisted payment ID even when the browser SDK errors or closes.
   }

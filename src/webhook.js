@@ -31,7 +31,7 @@ export function orderWebhookPayload(order, folderId, includePayment = false) {
     ...(includePayment ? {
       paymentMethod: order.paymentMethod || 'bank_transfer',
       paymentStatus: order.paymentStatus || 'awaiting_transfer',
-      ...(order.paymentMethod === 'card' ? { testPayment: true } : {}),
+      ...(order.paymentMethod === 'card' ? { testPayment: order.paymentId?.startsWith('crewtest') ?? true } : {}),
     } : {}),
   };
 }
@@ -40,7 +40,7 @@ export function notifyOrderWebhook(config, order, folderId, fetchImpl = globalTh
   const url = String(config.orderWebhookUrl || '').trim();
   if (!url) return;
   try {
-    const body = JSON.stringify(orderWebhookPayload(order, folderId, Boolean(config.testPayment)));
+    const body = JSON.stringify(orderWebhookPayload(order, folderId, Boolean(config.testPayment || config.livePayment)));
     const headers = { 'content-type': 'application/json' };
     const secret = String(config.orderWebhookSecret || '');
     if (secret) {

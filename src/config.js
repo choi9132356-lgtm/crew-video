@@ -53,6 +53,15 @@ export function loadConfig(env = process.env) {
     apiSecret: (env.PORTONE_TEST_API_SECRET || '').trim(),
   };
 
+  const live = {
+    storeId: (env.PORTONE_LIVE_STORE_ID || '').trim(),
+    channelKey: (env.PORTONE_LIVE_CHANNEL_KEY || '').trim(),
+    apiSecret: (env.PORTONE_LIVE_API_SECRET || '').trim(),
+  };
+  const livePayment = (production || onRailway) && ['oauth', 'service_account'].includes(authMode)
+    && live.storeId.startsWith('store-') && live.channelKey.startsWith('channel-key-')
+    && live.apiSecret ? live : null;
+
   const kiccReview = {
     storeId: (env.PORTONE_KICC_REVIEW_STORE_ID || '').trim(),
     channelKey: (env.PORTONE_KICC_REVIEW_CHANNEL_KEY || '').trim(),
@@ -60,7 +69,8 @@ export function loadConfig(env = process.env) {
 
   return {
     nodeEnv,
-    kiccReview: env.PORTONE_KICC_REVIEW_ENABLED === 'true'
+    livePayment,
+    kiccReview: !livePayment && env.PORTONE_KICC_REVIEW_ENABLED === 'true'
       && kiccReview.storeId.startsWith('store-') && kiccReview.channelKey.startsWith('channel-key-')
       ? kiccReview : null,
     production,
