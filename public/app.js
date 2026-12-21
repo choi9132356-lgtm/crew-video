@@ -4,7 +4,6 @@ const COVER_MAX = 15 * 1024 * 1024;
 
 const form = document.querySelector('#form');
 const loading = document.querySelector('#loading');
-const closed = document.querySelector('#closed');
 const setup = document.querySelector('#setup');
 const success = document.querySelector('#success');
 const alertBox = document.querySelector('#form-alert');
@@ -37,6 +36,25 @@ const promoKey = new URLSearchParams(location.search).get('promo') || '';
 let unitPrice = 4000;
 let addonPrice = 2000;
 let pending = null;
+let paymentMethod = 'card';
+const busy = document.querySelector('#order-busy');
+busy.addEventListener('cancel', event => event.preventDefault());
+
+function indicate(title, note, percent) {
+  const heading = busy.querySelector('h2');
+  if (heading.textContent !== title) heading.textContent = title;
+  busy.querySelector('p').textContent = note;
+  busy.querySelector('.busy-meter').hidden = percent === undefined;
+  if (percent !== undefined) {
+    const value = Math.min(100, Math.max(0, Math.floor(percent)));
+    busy.querySelector('progress').value = value;
+    busy.querySelector('b').textContent = value + '%';
+  }
+  if (!busy.open) busy.showModal();
+}
+function endProgress() {
+  if (busy.open) busy.close();
+}
 
 function won(amount) {
   return `${new Intl.NumberFormat('ko-KR').format(amount)}원`;
@@ -49,7 +67,6 @@ function bytes(size) {
 
 function show(view) {
   loading.hidden = view !== 'loading';
-  closed.hidden = view !== 'closed';
   setup.hidden = view !== 'setup';
   form.hidden = view !== 'form';
   success.hidden = view !== 'success';
@@ -79,6 +96,7 @@ function clearErrors() {
 }
 
 function currentTotal() {
+  if (paymentMethod === 'free') return 0;
   const addon = document.querySelector('#addon_square')?.checked;
   return unitPrice + (addon ? addonPrice : 0);
 }
@@ -156,6 +174,8 @@ function putChunk(url, blob, mimeType, start, end, total, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url);
+    xhr.timeout = 120000;
+    xhr.ontimeout = () => reject(new Error('upload timeout'));
     xhr.setRequestHeader('Content-Type', mimeType);
     xhr.setRequestHeader('Content-Range', `bytes ${start}-${end}/${total}`);
     xhr.upload.onprogress = (event) => {
@@ -219,7 +239,7 @@ async function abortPending() {
       keepalive: true,
     });
   } catch {
-    // The slot is freed when the folder is deleted. A failed abort still leaves the form usable.
+    // Keep the form usable if cleanup fails.
   }
   pending = null;
 }
@@ -234,58 +254,28 @@ window.addEventListener('pagehide', () => {
   });
 });
 
-async function refreshRemaining() {
-  try {
-    const status = await (await fetch('/api/status')).json();
-    const remaining = document.querySelector('[data-remaining]');
-    if (!remaining || !status.configured) return;
-    remaining.textContent = status.open ? `오늘 ${status.remaining}팀 남음` : '오늘 마감';
-  } catch {
-    // The receipt is already on screen. The count refreshes on the next visit.
-  }
-}
-
 function showSuccess(receipt) {
-  const card = receipt.paymentMethod === 'card';
-  document.querySelector('#s-title').textContent = card ? (livePayment ? '카드 결제를 확인했어요' : '테스트 카드 결제를 확인했어요') : '입금되면 작업을 시작해요';
-  document.querySelector('#s-description').textContent = card
-    ? (livePayment ? '주문 접수가 완료되었습니다. 완성한 영상은 이메일로 보내드려요.' : '테스트 주문 접수를 완료했습니다.')
-    : '입금이 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.';
-  for (const details of success.querySelectorAll('[data-bank-details]')) details.hidden = card;
+  document.querySelector('#s-title').textContent = receipt.paymentMethod === 'preview'
+    ? '미리보기 접수 완료' : '주문 접수 완료';
+  document.querySelector('#s-description').textContent = receipt.paymentMethod === 'card'
+    ? (livePayment ? '카드 결제가 확인됐어요. 완성한 영상은 이메일로 보내드려요.' : '테스트 결제를 확인했어요.')
+    : '파일이 정상적으로 전송됐어요.';
   document.querySelector('#s-id').textContent = receipt.orderId;
   document.querySelector('#s-song').textContent = `${receipt.artistName} — ${receipt.songTitle}`;
   document.querySelector('#s-video').textContent = receipt.videoTypeLabel;
   document.querySelector('#s-price').textContent = won(receipt.price_total ?? receipt.priceKrw);
+  if (receipt.paymentMethod === 'free') document.querySelector('#s-price').textContent = '무료';
   const breakdown = document.querySelector('#s-breakdown');
-  if (breakdown) {
+  if (breakdown && receipt.paymentMethod === 'free') breakdown.textContent = '무료 홍보 주문';
+  else if (breakdown) {
     const base = won(receipt.price_base ?? receipt.priceKrw);
     breakdown.textContent = receipt.addon_square
       ? `16:9 풀버전 ${base} + 1:1 정사각형 ${won(receipt.price_addon || 0)}`
       : `16:9 풀버전 ${base}`;
   }
-  const bank = receipt.bank || {};
-  const hasAccount = Boolean(bank.account);
-  document.querySelector('#s-bank').textContent = bank.bankName || '계좌 확인 필요';
-  document.querySelector('#s-account').textContent = hasAccount ? bank.account : '운영자에게 문의해 주세요';
-  document.querySelector('#s-holder').textContent = bank.holder || '';
-  document.querySelector('#copy').hidden = !hasAccount;
-  document.querySelector('#s-memo').textContent = hasAccount
-    ? `입금 메모에 주문번호 ${receipt.orderId} 를 적어 주세요.`
-    : '계좌가 아직 설정되지 않았습니다. 인스타그램으로 문의해 주세요.';
   show('success');
-  refreshRemaining();
   success.scrollIntoView({ block: 'start' });
 }
-
-document.querySelector('#copy').addEventListener('click', async () => {
-  const account = document.querySelector('#s-account').textContent;
-  try {
-    await navigator.clipboard.writeText(account);
-    document.querySelector('#copy').textContent = '복사됨';
-  } catch {
-    document.querySelector('#copy').textContent = account;
-  }
-});
 
 async function loadStatus() {
   show('loading');
@@ -296,19 +286,9 @@ async function loadStatus() {
     addonPrice = Number.isFinite(status.addonSquareKrw) ? status.addonSquareKrw : addonPrice;
     applyPrices();
     if (status.kiccReview && !promoKey) initializeKiccReview(status.kiccReview);
-    const capNode = document.querySelector('[data-cap]');
-    if (capNode) capNode.textContent = String(status.cap);
-    const remaining = document.querySelector('[data-remaining]');
     mockBanner.hidden = !status.mock;
     document.querySelector('#test-payment-link').hidden = !status.testPayment;
     livePayment = Boolean(status.livePayment);
-    if (livePayment && !promoKey) {
-      document.querySelector('#payment-options [value="card"] + span').textContent = '신용·체크카드';
-      cardPanel.querySelector('h2').textContent = '카드 결제';
-      cardPanel.querySelector('p').textContent = '결제 승인 후 주문이 접수됩니다. 결제창에서 금액을 확인해 주세요.';
-      document.querySelector('.banner').textContent = '카드 결제 · 계좌이체 가능';
-    }
-    document.querySelector('#payment-options').hidden = Boolean(promoKey) || !(livePayment || status.testPayment);
     if (livePayment || status.testPayment) {
       const saved = sessionStorage.getItem(cardStorageKey);
       if (saved) {
@@ -323,15 +303,28 @@ async function loadStatus() {
       show('setup');
       return;
     }
-    if (!status.open) {
-      document.querySelector('#closed-copy').textContent = status.cap > 0
-        ? `하루 ${status.cap}팀까지 받습니다. 한국시간으로 날짜가 바뀌면 다시 열립니다.`
-        : '지금은 주문을 받지 않습니다.';
-      if (remaining) remaining.textContent = '오늘 마감';
-      show('closed');
+    const promo = promoKey && (await (await fetch('/api/promo?' + new URLSearchParams({ key: promoKey }))).json()).promo;
+    const submit = form.querySelector('.submit');
+    if (promo) {
+      paymentMethod = 'free';
+      applyPrices();
+      document.querySelector('#promo-notice').hidden = false;
+      submit.textContent = '무료 홍보 주문 접수하기';
+    } else if (livePayment || status.testPayment) {
+      document.querySelector('.banner').textContent = livePayment ? '카드 전용 · 결제 확인 후 제작' : '테스트 카드 결제';
+      submit.textContent = livePayment ? '파일 업로드 후 카드 결제하기' : '테스트 카드 결제하기';
+      if (livePayment) {
+        cardPanel.querySelector('h2').textContent = '카드 결제';
+        cardPanel.querySelector('p').textContent = '결제 승인 후 주문이 접수됩니다. 결제창에서 금액을 확인해 주세요.';
+      }
+    } else if (status.mock) {
+      paymentMethod = 'preview';
+      submit.textContent = '미리보기 주문하기';
+    } else {
+      document.querySelector('#setup-copy').textContent = '카드 결제를 일시적으로 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+      show('setup');
       return;
     }
-    if (remaining) remaining.textContent = `오늘 ${status.remaining}팀 남음`;
     show('form');
   } catch {
     document.querySelector('#setup-copy').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
@@ -377,6 +370,7 @@ async function initializeKiccReview(channel) {
 
 async function completeOrder() {
   const done = await fetch('/api/orders/complete', {
+    signal: AbortSignal.timeout(60000),
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ orderId: pending.orderId, folderId: pending.folderId }),
@@ -399,6 +393,8 @@ function finishReceipt(receipt) {
 async function refreshCardOrder(autoOpen = false) {
   payCard.hidden = true;
   verifyCard.hidden = true;
+  if (autoOpen) indicate('카드 결제 준비 중', '파일 전송 완료 · 결제를 마치면 주문이 접수돼요.');
+  else indicate('결제 결과 확인 중', '승인 내역을 확인하고 있어요. 중복 결제하지 마세요.');
   checkout = null;
   payCard.disabled = true;
   verifyCard.disabled = true;
@@ -425,6 +421,7 @@ async function refreshCardOrder(autoOpen = false) {
       : error.message;
     if (error.status === 404) sessionStorage.removeItem(cardStorageKey);
   } finally {
+    endProgress();
     verifyCard.hidden = false;
     verifyCard.disabled = false;
   }
@@ -432,6 +429,7 @@ async function refreshCardOrder(autoOpen = false) {
 
 async function openCardWindow() {
   if (!checkout || !cardSdk) return;
+  endProgress();
   payCard.hidden = true;
   verifyCard.hidden = true;
   cardStatus.textContent = '카드 결제창을 여는 중…';
@@ -467,6 +465,7 @@ async function finishOrder(submit) {
     return true;
   }
   try {
+    indicate('주문 접수 중', '전송한 파일을 확인하고 있어요.');
     finishReceipt(await completeOrder());
     return true;
   } catch (error) {
@@ -477,18 +476,13 @@ async function finishOrder(submit) {
   }
 }
 
-form.addEventListener('change', (event) => {
-  if (event.target.name === 'paymentMethod') {
-    form.querySelector('.submit').textContent = form.paymentMethod.value === 'card'
-      ? '파일 업로드 후 카드 결제하기' : '주문하기';
-  }
-});
-
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearErrors();
   const submit = form.querySelector('.submit');
+  if (submit.disabled) return;
   submit.disabled = true;
+  indicate('주문 정보 확인 중', '입력한 내용과 파일을 확인하고 있어요.');
   const previousLabel = submit.textContent;
   let keepLabel = false;
   try {
@@ -512,11 +506,11 @@ form.addEventListener('submit', async (event) => {
       return;
     }
 
-    submit.textContent = '주문 만드는 중';
+    indicate('업로드 준비 중', '아직 접수 전이에요. 이 창을 닫지 마세요.');
     const audio = form.audio.files[0];
     const cover = form.cover.files[0];
-    const paymentMethod = form.paymentMethod.value || 'bank_transfer';
     const response = await fetch('/api/orders', {
+      signal: AbortSignal.timeout(60000),
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -538,10 +532,6 @@ form.addEventListener('submit', async (event) => {
       }),
     });
     const created = await response.json().catch(() => ({}));
-    if (response.status === 409 && created.error === 'closed') {
-      show('closed');
-      return;
-    }
     if (!response.ok) {
       if (created.fields) {
         for (const [name, message] of Object.entries(created.fields)) setFieldError(name, message);
@@ -552,15 +542,21 @@ form.addEventListener('submit', async (event) => {
     }
 
     pending = { orderId: created.orderId, folderId: created.folderId, paymentMethod, done: false };
-    submit.textContent = '파일 보내는 중';
+    const total = audio.size + cover.size;
+    const note = paymentMethod === 'card' ? '전송이 끝나면 카드 결제창이 열려요.' : '전송이 끝날 때까지 창을 닫지 마세요.';
+    indicate('음원 업로드 중', note, 0);
     try {
       await uploadToSession(created.uploads.audio.url, audio, created.uploads.audio.mimeType, (ratio) => {
+        indicate('음원 업로드 중', note, 100 * ratio * audio.size / total);
         setProgress('audio', ratio, `음원 보내는 중 ${Math.round(ratio * 100)}%`);
       });
+      indicate('커버 업로드 중', note, 100 * audio.size / total);
       await uploadToSession(created.uploads.cover.url, cover, created.uploads.cover.mimeType, (ratio) => {
+        indicate('커버 업로드 중', note, 100 * (audio.size + ratio * cover.size) / total);
         setProgress('cover', ratio, `커버 보내는 중 ${Math.round(ratio * 100)}%`);
       });
     } catch {
+      endProgress();
       await abortPending();
       alertBox.hidden = false;
       alertBox.textContent = '파일을 구글 드라이브로 보내지 못했어요. 연결을 확인한 뒤 다시 주문해 주세요.';
@@ -569,22 +565,14 @@ form.addEventListener('submit', async (event) => {
 
     submit.textContent = '접수 마치는 중';
     keepLabel = !(await finishOrder(submit));
+  } catch {
+    alertBox.hidden = false;
+    alertBox.textContent = '주문 처리 상태를 확인하지 못했어요. 연결을 확인해 주세요.';
   } finally {
+    endProgress();
     submit.disabled = false;
     if (!keepLabel) submit.textContent = previousLabel;
   }
 });
 
-async function loadPromoNotice() {
-  if (!promoKey) return;
-  try {
-    const response = await fetch(`/api/promo?${new URLSearchParams({ key: promoKey })}`);
-    const data = await response.json();
-    if (data.promo) document.querySelector('#promo-notice').hidden = false;
-  } catch {
-    // A failed check stays a normal order. The key is not shown.
-  }
-}
-
 loadStatus();
-loadPromoNotice();

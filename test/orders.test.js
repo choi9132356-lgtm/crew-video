@@ -19,9 +19,6 @@ function testConfig(overrides = {}) {
     DAILY_ORDER_CAP: '5',
     PRICE_KRW: '3500',
     ADDON_SQUARE_KRW: '1500',
-    BANK_NAME: '카카오뱅크',
-    BANK_ACCOUNT: '3333-00-0000000',
-    BANK_HOLDER: '크루다에라',
     ORDER_RATE_LIMIT: '100',
     ...overrides,
   });
@@ -115,14 +112,14 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     assert.equal((await health.json()).ok, true);
     const { created, receipt } = await placeOrder(ctx);
     assert.equal(receipt.priceKrw, 3500);
-    assert.equal(receipt.paymentMethod, 'bank_transfer');
-    assert.equal(receipt.paymentStatus, 'awaiting_transfer');
+    assert.equal(receipt.paymentMethod, 'preview');
+    assert.equal(receipt.paymentStatus, 'not_required');
     assert.equal(receipt.price_total, 3500);
     assert.equal(receipt.price_base, 3500);
     assert.equal(receipt.price_addon, 0);
     assert.equal(receipt.addon_square, false);
     assert.equal(receipt.video_type, 'player');
-    assert.equal(receipt.bank.account, '3333-00-0000000');
+    assert.equal(receipt.bank, undefined);
     assert.equal(receipt.videoType, 'full');
     assert.equal(receipt.videoTypeLabel, '플레이어형 · 16:9 풀버전');
     assert.equal(created.uploads.audio.name, 'my song.mp3');
@@ -136,7 +133,7 @@ test('건강 확인과 주문 한 건이 order.json 규격으로 저장된다', 
     const order = JSON.parse(await ctx.drive.readText(children.find((item) => item.name === 'order.json').id));
     assert.equal(order.schemaVersion, 1);
     assert.equal(order.status, '접수');
-    assert.equal(order.paymentMethod, 'bank_transfer');
+    assert.equal(order.paymentMethod, 'preview');
     assert.equal(order.timezone, 'Asia/Seoul');
     assert.equal(order.currency, 'KRW');
     assert.equal(order.files.audio.name, 'my song.mp3');
@@ -231,8 +228,8 @@ test('잘못된 입력, 허니팟, 다른 사이트 주소는 폴더를 만들�
   }
 });
 
-test('하루 상한은 일반주문 하위도 세고 무료 및 지난 날짜 주문은 제외한다', async () => {
-  const ctx = await boot({ DAILY_ORDER_CAP: '3' });
+test('기존 일일 한도 설정이 있어도 11번째 카드 주문을 받는다', async () => {
+  const ctx = await boot({ DAILY_ORDER_CAP: '3' }, { start: () => ({}), check: async () => 'paid' });
   try {
     const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
     const datePrefix = seoulStamp().date;
@@ -244,21 +241,19 @@ test('하루 상한은 일반주문 하위도 세고 무료 및 지난 날짜 �
     await ctx.drive.createFolder(free.id, `${datePrefix}_무료_주문`);
     const status = await (await fetch(`${ctx.base}/api/status`)).json();
     assert.equal(status.used, 2);
-    assert.equal(status.remaining, 1);
-
-    await placeOrder(ctx, orderBody({ songTitle: '둘째' }));
-    const full = await (await fetch(`${ctx.base}/api/status`)).json();
-    assert.equal(full.open, false);
-    const page = await fetch(`${ctx.base}/`);
-    assert.equal(page.status, 200);
-    assert.match(await page.text(), /가사 영상 주문/);
-
-    const closed = await postOrder(ctx.base, orderBody({ songTitle: '한도 초과' }));
-    assert.equal(closed.status, 409);
-    assert.equal((await closed.json()).error, 'closed');
-
-    const started = await postOrder(ctx.base, orderBody({ songTitle: '넷째' }));
-    assert.equal(started.status, 409);
+    assert.equal(status.remaining, undefined);
+    for (let i=0; i<11; i++) {
+      const started = await postOrder(ctx.base, orderBody({songTitle: '곡' + i, paymentMethod:'card'}));
+      assert.equal(started.status, 201);
+    }
+    const after = await (await fetch(ctx.base+'/api/status')).json();
+    assert.equal(after.open,true);
+    assert.equal(after.cap,undefined);
+    const bank = await postOrder(ctx.base, orderBody({paymentMethod:'bank_transfer'}));
+    assert.equal(bank.status,400);
+    const page = await (await fetch(ctx.base+'/')).text();
+    assert.doesNotMatch(page,/계좌이체|오늘은 접수가 마감|data-remaining/);
+    assert.match(page,/id="order-busy"/);
   } finally {
     await ctx.close();
   }
@@ -277,7 +272,7 @@ test('업로드 전 취소는 오늘 개수에서 빠진다', async () => {
     });
     assert.equal(aborted.status, 200);
     const status = await (await fetch(`${ctx.base}/api/status`)).json();
-    assert.equal(status.remaining, 1);
+    assert.equal(status.used, 0);
     const again = await postOrder(ctx.base, orderBody({ songTitle: '다시' }));
     assert.equal(again.status, 201);
   } finally {

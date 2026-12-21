@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Black+Han+Sans&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="/styles.css?v=lyrics-notice">
+  <link rel="stylesheet" href="/styles.css?v=card-only-2">
 </head>
 <body>
   <div class="page">
@@ -39,7 +39,7 @@
       <ul class="facts">
         <li><b data-price>4,000원</b><span>16:9 기본</span></li>
         <li><b>영상 3종</b><span>영상 종류를 고르세요</span></li>
-        <li><b>하루 <span data-cap>10</span>팀</b><span data-remaining>자리 확인 중</span></li>
+        <li><b>카드 결제</b><span>업로드 후 진행</span></li>
       </ul>
       <p class="links">
         <a href="https://www.instagram.com/crew_da_era_no.1/" target="_blank" rel="noopener">인스타그램</a>
@@ -67,13 +67,8 @@
 
     <main>
       <p class="banner" id="mock-banner" hidden>미리보기 모드입니다. 파일은 이 컴퓨터에만 저장되고, 구글 드라이브로는 가지 않습니다.</p>
-      <p class="status-line" id="loading">오늘 접수가 열려 있는지 확인하고 있어요.</p>
+      <p class="status-line" id="loading">주문 정보를 불러오는 중입니다.</p>
 
-      <section class="panel closed-panel" id="closed" hidden>
-        <p class="stamp">마감</p>
-        <h2>오늘은 접수가 마감됐어요</h2>
-        <p id="closed-copy">하루 열 팀까지 받습니다. 한국시간으로 날짜가 바뀌면 다시 열립니다.</p>
-      </section>
 
       <section class="panel setup-panel" id="setup" hidden>
         <h2>지금은 주문을 받을 수 없어요</h2>
@@ -223,20 +218,14 @@
           <p class="error" id="withdrawal-error"></p>
         </div>
 
-        <fieldset class="field" id="payment-options" data-field="paymentMethod" hidden>
-          <legend>결제수단</legend>
-          <label class="choice agree"><input type="radio" name="paymentMethod" value="bank_transfer" checked><span>계좌이체</span></label>
-          <label class="choice agree"><input type="radio" name="paymentMethod" value="card"><span>신용카드 (테스트)</span></label>
-          <p class="error"></p>
-        </fieldset>
         <p class="form-alert" id="form-alert" hidden role="alert"></p>
         <button class="submit" type="submit">주문하기</button>
         <p class="fine" id="test-payment-link" hidden><a href="/test-payment">KG이니시스 테스트 결제창 열기</a></p>
-        <p class="fine">계좌이체를 선택하면 주문 후 입금 계좌가 표시됩니다. <a href="/privacy">개인정보처리방침</a></p>
+        <p class="fine"><a href="/privacy">개인정보처리방침</a></p>
       </form>
       <div id="kicc-review" class="panel fine" hidden>
         <button class="copy" type="button" id="kicc-review-open" disabled>이지페이 신용카드 결제창 열기</button>
-        <p>심사용 테스트 결제창입니다. 실제 주문은 계좌이체로 접수해 주세요.</p>
+        <p>심사용 테스트 결제창입니다.</p>
         <p role="status" id="kicc-review-status"></p>
       </div>
 
@@ -251,7 +240,7 @@
 
       <section class="panel receipt" id="success" hidden>
         <p class="eyebrow">접수 완료</p>
-        <h2 id="s-title">입금되면 작업을 시작해요</h2>
+        <h2 id="s-title">주문 접수 완료</h2>
         <p class="lede" id="s-description">결제가 확인되면 작업을 시작하고, 보통 약 2시간 안에 끝납니다.</p>
         <dl>
           <div><dt>주문번호</dt><dd id="s-id"></dd></div>
@@ -259,13 +248,7 @@
           <div><dt>영상</dt><dd id="s-video"></dd></div>
           <div><dt>금액</dt><dd id="s-price"></dd></div>
           <div><dt>내역</dt><dd id="s-breakdown"></dd></div>
-          <div data-bank-details><dt>은행</dt><dd id="s-bank"></dd></div>
-          <div data-bank-details><dt>계좌</dt><dd class="account"><span id="s-account"></span><button type="button" id="copy" class="copy">복사</button></dd></div>
-          <div data-bank-details><dt>예금주</dt><dd id="s-holder"></dd></div>
         </dl>
-        <p class="fine" id="s-memo" data-bank-details></p>
-        <p class="fine" data-bank-details>입금자명은 아티스트명과 같게 해 주세요. 확인이 빨라집니다.</p>
-        <p class="fine" data-bank-details>현금영수증이 필요하시면 주문번호와 함께 <a href="mailto:crewdaera@naver.com?subject=%ED%98%84%EA%B8%88%EC%98%81%EC%88%98%EC%A6%9D%20%EC%9A%94%EC%B2%AD">고객센터 이메일</a>로 요청해 주세요.</p>
         <p class="fine">실제 제작 착수 전까지 전액 환불을 요청할 수 있어요. <a href="/refund">환불 신청 방법</a></p>
       </section>
     </main>
@@ -287,6 +270,12 @@
       </dl>
     </footer>
   </div>
-  <script src="/app.js?v=auto-card-1" type="module"></script>
+  <script src="/app.js?v=card-only-2" type="module"></script>
+  <dialog id="order-busy" aria-labelledby="busy-title" aria-describedby="busy-note">
+    <div class="busy-top"><span class="busy-pulse" aria-hidden="true"></span><span>CREW DA ERA</span></div>
+    <h2 id="busy-title" role="status">주문 정보 확인 중</h2>
+    <div class="busy-meter" hidden><progress max="100" value="0" aria-label="파일 업로드"></progress><b></b></div>
+    <p id="busy-note">잠시만 기다려 주세요.</p>
+  </dialog>
 </body>
 </html>

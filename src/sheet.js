@@ -4,11 +4,14 @@ import { ORDER_CATEGORIES } from './promo.js';
 const TIMEOUT_MS = 10_000;
 
 const PAYMENT_METHODS = {
+  preview: '미리보기',
+  free: '무료',
   bank_transfer: '계좌이체',
   card: '카드결제',
 };
 
 const PAYMENT_STATUSES = {
+  not_required: '결제 불필요',
   awaiting_transfer: '입금 대기',
   awaiting_card: '결제 대기',
   paid: '결제 완료',

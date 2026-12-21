@@ -21,7 +21,7 @@ function byCreated(a, b) {
   return String(a.id).localeCompare(String(b.id));
 }
 
-function receiptOf(order, bank) {
+function receiptOf(order) {
   return {
     orderId: order.orderId,
     artistName: order.artistName,
@@ -38,7 +38,6 @@ function receiptOf(order, bank) {
     folderName: order.folderName,
     paymentMethod: order.paymentMethod || 'bank_transfer',
     paymentStatus: order.paymentStatus || 'awaiting_transfer',
-    bank: order.paymentMethod === 'card' ? undefined : bank,
   };
 }
 
@@ -56,10 +55,6 @@ async function todayFolders(drive, layout, date) {
     return direct.concat(...generalOrders);
   }));
   return [...new Map(groups.flat().map((folder) => [folder.id, folder])).values()].sort(byCreated);
-}
-
-async function sleep(ms) {
-  await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export function createOrderService({
@@ -88,7 +83,6 @@ export function createOrderService({
     async getStatus() {
       const stamp = seoulStamp(now());
       const base = {
-        cap: config.dailyCap,
         date: stamp.date,
         priceKrw: config.priceKrw,
         addonSquareKrw: config.addonSquareKrw,
@@ -97,12 +91,10 @@ export function createOrderService({
       try {
         const folders = await layout();
         const used = (await todayFolders(drive, folders, stamp.date)).length;
-        const remaining = Math.max(0, config.dailyCap - used);
         return {
           ...base,
           configured: true,
-          open: remaining > 0,
-          remaining,
+          open: true,
           used,
         };
       } catch (error) {
@@ -111,7 +103,6 @@ export function createOrderService({
           ...base,
           configured: false,
           open: false,
-          remaining: 0,
           used: 0,
           message: error.code === 'config' || error.code === 'drive'
             ? error.message
@@ -129,18 +120,18 @@ export function createOrderService({
         addonSquareKrw: config.addonSquareKrw,
       });
       const category = resolveOrderCategory(input?.promo, config.promoOrderKey);
-      const paymentMethod = input.paymentMethod ?? 'bank_transfer';
-      if (paymentMethod !== 'bank_transfer' && (paymentMethod !== 'card' || !payments || category.orderCategory === 'free_promo')) {
-        throw httpError('사용할 수 있는 결제수단을 선택해 주세요.', 'validation', 400,
+      const preview = config.authMode === 'mock' && !config.production && !config.onRailway && !payments;
+      const paymentMethod = category.orderCategory === 'free_promo' ? 'free' : preview ? 'preview' : 'card';
+      if (paymentMethod === 'card' && !payments) {
+        throw httpError('카드 결제를 일시적으로 이용할 수 없습니다.', 'payment', 503);
+      }
+      if (input.paymentMethod !== undefined && input.paymentMethod !== paymentMethod) {
+        throw httpError('페이지를 새로고침하고 다시 주문해 주세요.', 'validation', 400,
           { paymentMethod: '사용할 수 있는 결제수단을 선택해 주세요.' });
       }
       const stamp = seoulStamp(now());
       const folders = await layout();
       const existing = await todayFolders(drive, folders, stamp.date);
-      if (existing.length >= config.dailyCap) {
-        throw httpError('오늘은 접수가 마감됐습니다.', 'closed', 409);
-      }
-
       const orderId = newOrderId(stamp.date);
       let folderName = buildFolderName(stamp.date, orderInput.artistName, orderInput.songTitle);
       if (existing.some((folder) => folder.name === folderName)) {
@@ -151,18 +142,6 @@ export function createOrderService({
       const safeCoverName = coverName === audioName ? `cover-${coverName}` : coverName;
 
       const folder = await drive.createFolder(folders.inboxId, folderName);
-      let visible = [];
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        visible = await todayFolders(drive, folders, stamp.date);
-        if (visible.some((item) => item.id === folder.id)) break;
-        if (attempt < 2) await sleep(200);
-      }
-      const index = visible.findIndex((item) => item.id === folder.id);
-      if (index >= config.dailyCap) {
-        await drive.deleteFile(folder.id);
-        throw httpError('오늘은 접수가 마감됐습니다.', 'closed', 409);
-      }
-
       const order = {
         schemaVersion: 1,
         orderId,
@@ -193,7 +172,7 @@ export function createOrderService({
         customWithdrawalAgreedAt: stamp.iso,
         currency: 'KRW',
         paymentMethod,
-        paymentStatus: paymentMethod === 'card' ? 'awaiting_card' : 'awaiting_transfer',
+        paymentStatus: paymentMethod === 'card' ? 'awaiting_card' : 'not_required',
         folderName,
         files: {
           audio: { name: audioName, mimeType: orderInput.audio.mimeType, size: orderInput.audio.size, driveFileId: null },
@@ -241,7 +220,7 @@ export function createOrderService({
       if (!orderFile) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
       const order = JSON.parse(await drive.readText(orderFile.id));
       if (order.orderId !== orderId) throw httpError('주문을 찾지 못했습니다.', 'notfound', 404);
-      if (order.status === '접수') return receiptOf(order, config.bank);
+      if (order.status === '접수') return receiptOf(order);
       if (order.status !== '업로드중' && order.status !== '카드 결제 대기') {
         throw httpError('이 주문은 이미 처리됐습니다.', 'validation', 400);
       }
@@ -297,7 +276,7 @@ export function createOrderService({
         folderId,
         getAccessToken: typeof drive.getAccessToken === 'function' ? () => drive.getAccessToken() : null,
       });
-      return receiptOf(order, config.bank);
+      return receiptOf(order);
     }),
 
     abort: withOrderLock(async ({ orderId, folderId }) => {
