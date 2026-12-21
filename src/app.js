@@ -66,6 +66,14 @@ export function createApp({ config, drive = createDrive(config), orders = create
     });
   }
 
+  app.post('/api/portone/webhook', express.text({type:'application/json', limit:'128kb'}), async (req,res) => {
+    try {
+      res.sendStatus(await orders.portoneWebhook(req.body, req.headers));
+    } catch {
+      console.error('포트원 취소 내역 확인 지연');
+      res.sendStatus(503);
+    }
+  });
   app.use(express.json({ limit: '300kb' }));
   if (config.testPayment) app.use('/test-payment', createTestPaymentRouter(config));
 

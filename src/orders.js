@@ -1,3 +1,4 @@
+import { customerNotifications } from './customer-mail.js';
 import { FOLDERS } from './config.js';
 import { buildFolderName, createOrderId, isDriveId, isOrderId, storedFileName } from './names.js';
 import { seoulStamp } from './seoul.js';
@@ -59,9 +60,10 @@ async function todayFolders(drive, layout, date) {
 }
 
 export function createOrderService({
-  drive, config, now = () => new Date(), newOrderId = createOrderId,
+  drive, config, send, now = () => new Date(), newOrderId = createOrderId,
   payments = createLivePayments(config.livePayment) ?? createTestPayments(config.testPayment),
 }) {
+  const notices = customerNotifications({ drive, config, payments, send });
   const busyFolders = new Set();
   function withOrderLock(operation) {
     return async (input) => {
@@ -81,6 +83,8 @@ export function createOrderService({
   }
 
   return {
+    portoneWebhook: notices.webhook,
+    retryMail: notices.retry,
     async getStatus() {
       const stamp = seoulStamp(now());
       const base = {
@@ -271,7 +275,11 @@ export function createOrderService({
       order.files.audio.driveFileId = audio.id;
       order.files.cover.driveFileId = cover.id;
       order.files.lyrics.driveFileId = lyricsFile.id;
-      await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
+      if (payments?.live && order.paymentStatus === 'paid') {
+        await notices.accepted(orderFile.id, order);
+      } else {
+        await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
+      }
       console.log(`주문 접수 ${orderId}`);
       notifyOrderWebhook(config, order, folderId);
       appendOrderToSheet({

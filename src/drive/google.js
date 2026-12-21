@@ -261,14 +261,14 @@ export function createGoogleDrive(config, deps = {}) {
       if (!response.ok) await readError(response);
       return response.json();
     },
-    async updateText(fileId, mimeType, text) {
+    async updateText(fileId, mimeType, text, appProperties) {
       const token = await accessToken();
       const boundary = `cde_${crypto.randomBytes(12).toString('hex')}`;
       const body = [
         `--${boundary}`,
         'Content-Type: application/json; charset=UTF-8',
         '',
-        JSON.stringify({ mimeType }),
+        JSON.stringify({ mimeType, appProperties }),
         `--${boundary}`,
         `Content-Type: ${mimeType}; charset=UTF-8`,
         '',
@@ -289,6 +289,10 @@ export function createGoogleDrive(config, deps = {}) {
       });
       if (!response.ok) await readError(response);
       return response.json();
+    },
+    async notificationFiles(key, value) {
+      const property = "appProperties has { key='" + escapeQuery(key) + "' and value='" + escapeQuery(value) + "' }";
+      return listAll("trashed = false and name = 'order.json' and " + property);
     },
     async readText(fileId) {
       const token = await accessToken();
