@@ -244,8 +244,8 @@
         <h2>신용카드 결제 테스트</h2>
         <p>테스트 채널에서도 카드 승인 시 실제로 청구될 수 있으며, 이니시스 안내에 따라 당일 밤 자동 취소됩니다.</p>
         <p>결제금액 <strong id="card-amount"></strong></p>
-        <button type="button" class="submit" id="pay-card" disabled>카드 결제창 열기</button>
-        <button type="button" class="copy" id="verify-card">결제 결과 다시 확인</button>
+        <button type="button" class="submit" id="pay-card" hidden disabled>카드 결제창 열기</button>
+        <button type="button" class="copy" id="verify-card" hidden>결제 결과 다시 확인</button>
         <p role="status" id="card-status"></p>
       </section>
 
@@ -287,6 +287,6 @@
       </dl>
     </footer>
   </div>
-  <script src="/app.js?v=order-price-4000" type="module"></script>
+  <script src="/app.js?v=auto-card-1" type="module"></script>
 </body>
 </html>

@@ -396,7 +396,9 @@ function finishReceipt(receipt) {
   showSuccess(receipt);
 }
 
-async function refreshCardOrder() {
+async function refreshCardOrder(autoOpen = false) {
+  payCard.hidden = true;
+  verifyCard.hidden = true;
   checkout = null;
   payCard.disabled = true;
   verifyCard.disabled = true;
@@ -410,19 +412,29 @@ async function refreshCardOrder() {
     checkout = result.checkout;
     document.querySelector('#card-amount').textContent = won(checkout.totalAmount);
     cardSdk ||= await import('https://cdn.portone.io/v2/browser-sdk.esm.js');
+    if (autoOpen) {
+      await openCardWindow();
+      return;
+    }
+    payCard.hidden = false;
     payCard.disabled = false;
-    cardStatus.textContent = '결제창을 열어 카드 결제를 진행할 수 있어요.';
+    cardStatus.textContent = '결제창이 열리지 않았거나 닫혔다면 결제창 열기 버튼으로 다시 열어 주세요.';
   } catch (error) {
     cardStatus.textContent = error.status === 404
       ? '저장된 주문을 찾지 못했어요. 페이지를 새로고침해 새 주문을 시작해 주세요.'
       : error.message;
     if (error.status === 404) sessionStorage.removeItem(cardStorageKey);
   } finally {
+    verifyCard.hidden = false;
     verifyCard.disabled = false;
   }
 }
 
-payCard.addEventListener('click', async () => {
+async function openCardWindow() {
+  if (!checkout || !cardSdk) return;
+  payCard.hidden = true;
+  verifyCard.hidden = true;
+  cardStatus.textContent = '카드 결제창을 여는 중…';
   payCard.disabled = true;
   verifyCard.disabled = true;
   try {
@@ -436,8 +448,9 @@ payCard.addEventListener('click', async () => {
     // Confirm the persisted payment ID even when the browser SDK errors or closes.
   }
   await refreshCardOrder();
-});
-verifyCard.addEventListener('click', refreshCardOrder);
+}
+payCard.addEventListener('click', openCardWindow);
+verifyCard.addEventListener('click', () => refreshCardOrder());
 
 async function finishOrder(submit) {
   if (pending.paymentMethod === 'card') {
@@ -450,7 +463,7 @@ async function finishOrder(submit) {
       verifyCard.disabled = true;
       return false;
     }
-    await refreshCardOrder();
+    await refreshCardOrder(true);
     return true;
   }
   try {
@@ -463,6 +476,13 @@ async function finishOrder(submit) {
     return false;
   }
 }
+
+form.addEventListener('change', (event) => {
+  if (event.target.name === 'paymentMethod') {
+    form.querySelector('.submit').textContent = form.paymentMethod.value === 'card'
+      ? '파일 업로드 후 카드 결제하기' : '주문하기';
+  }
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
