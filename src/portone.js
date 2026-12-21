@@ -69,6 +69,7 @@ function createPayments(config, fetchPayment, live) {
         storeId: config.storeId, channelKey: config.channelKey,
         paymentId, totalAmount: amount, orderName: '크루다에라 가사 영상 제작',
         currency: 'KRW', payMethod: 'CARD',
+        ...(config.noticeUrl ? { noticeUrls: [config.noticeUrl] } : {}),
       };
       return testCheckout(config, paymentId, amount);
     },

@@ -58,6 +58,7 @@ export function loadConfig(env = process.env) {
     holder: (env.BANK_HOLDER || '').trim(),
   };
   const live = {
+    noticeUrl: env.PORTONE_WEBHOOK_SECRET?.trim() ? 'https://video.movieday.co.kr/api/portone/webhook' : undefined,
     storeId: (env.PORTONE_LIVE_STORE_ID || '').trim(),
     channelKey: (env.PORTONE_LIVE_CHANNEL_KEY || '').trim(),
     apiSecret: (env.PORTONE_LIVE_API_SECRET || '').trim(),

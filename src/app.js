@@ -68,7 +68,8 @@ export function createApp({ config, drive = createDrive(config), orders = create
 
   app.post('/api/portone/webhook', express.text({type:'application/json', limit:'128kb'}), async (req,res) => {
     try {
-      res.sendStatus(await orders.portoneWebhook(req.body, req.headers));
+      const status = await orders.portoneWebhook(req.body, req.headers);
+      res.sendStatus(status === 204 ? 200 : status);
     } catch {
       console.error('포트원 취소 내역 확인 지연');
       res.sendStatus(503);
