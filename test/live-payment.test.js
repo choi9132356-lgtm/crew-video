@@ -49,10 +49,3 @@ test('실결제 접수 알림에 테스트 표시를 하지 않는다', () => {
   assert.equal(payload.testPayment,false);
   assert.equal(payload.paymentStatus,'paid');
 });
-
-test('웹훅 시크릿 설정 후 영상 주문 전용 알림 주소를 보낸다', () => {
-  const config = loadConfig({...env,PORTONE_WEBHOOK_SECRET:'secret'});
-  const request = createLivePayments(config.livePayment).start(newLivePaymentId(),4000);
-  assert.deepEqual(request.noticeUrls,['https://video.movieday.co.kr/api/portone/webhook']);
-  assert.equal(request.apiSecret,undefined);
-});

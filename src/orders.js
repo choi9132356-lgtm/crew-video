@@ -63,7 +63,7 @@ export function createOrderService({
   drive, config, send, now = () => new Date(), newOrderId = createOrderId,
   payments = createLivePayments(config.livePayment) ?? createTestPayments(config.testPayment),
 }) {
-  const notices = customerNotifications({ drive, config, payments, send });
+  const notices = customerNotifications({ drive, send });
   const busyFolders = new Set();
   function withOrderLock(operation) {
     return async (input) => {
@@ -83,7 +83,6 @@ export function createOrderService({
   }
 
   return {
-    portoneWebhook: notices.webhook,
     retryMail: notices.retry,
     async getStatus() {
       const stamp = seoulStamp(now());
@@ -275,7 +274,7 @@ export function createOrderService({
       order.files.audio.driveFileId = audio.id;
       order.files.cover.driveFileId = cover.id;
       order.files.lyrics.driveFileId = lyricsFile.id;
-      if (payments?.live && order.paymentStatus === 'paid') {
+      if (send && payments?.live && order.paymentMethod === 'card' && order.paymentStatus === 'paid') {
         await notices.accepted(orderFile.id, order);
       } else {
         await drive.updateText(orderFile.id, 'application/json', `${JSON.stringify(order, null, 2)}\n`);
