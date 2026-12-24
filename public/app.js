@@ -304,7 +304,7 @@ async function loadStatus() {
     mockBanner.hidden = !status.mock;
     document.querySelector('#test-payment-link').hidden = !status.testPayment;
     livePayment = Boolean(status.livePayment);
-    if (livePayment || status.testPayment) {
+    if (!status.betaBankTransferOnly && (livePayment || status.testPayment)) {
       const saved = sessionStorage.getItem(cardStorageKey);
       if (saved) {
         pending = JSON.parse(saved);
@@ -325,6 +325,16 @@ async function loadStatus() {
       applyPrices();
       document.querySelector('#promo-notice').hidden = false;
       submit.textContent = '무료 홍보 주문 접수하기';
+    } else if (status.betaBankTransferOnly) {
+      if (!status.bankTransferEnabled) {
+        document.querySelector('#setup-copy').textContent = '입금 계좌 안내를 준비하지 못했어요. 잠시 후 다시 시도해 주세요.';
+        show('setup');
+        return;
+      }
+      paymentMethod = 'bank_transfer';
+      document.querySelector('.banner').textContent = '베타 운영 중 · 현재 계좌이체만 가능 · 입금 확인 후 제작';
+      document.querySelector('#method-summary').textContent = '계좌이체';
+      submit.textContent = '주문 후 입금 계좌 확인';
     } else if (livePayment || status.testPayment) {
       document.querySelector('.banner').textContent = livePayment ? '카드 전용 · 결제 확인 후 제작' : '테스트 카드 결제';
       submit.textContent = livePayment ? '파일 업로드 후 카드 결제하기' : '테스트 카드 결제하기';

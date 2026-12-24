@@ -229,7 +229,7 @@ test('잘못된 입력, 허니팟, 다른 사이트 주소는 폴더를 만들�
 });
 
 test('기존 일일 한도 설정이 있어도 11번째 카드 주문을 받는다', async () => {
-  const ctx = await boot({ DAILY_ORDER_CAP: '3' }, { start: () => ({}), check: async () => 'paid' });
+  const ctx = await boot({ DAILY_ORDER_CAP: '3', CARD_PAYMENT_ENABLED: 'true' }, { start: () => ({}), check: async () => 'paid' });
   try {
     const layout = await ctx.drive.ensureLayout(FOLDERS.root, FOLDERS.inbox, FOLDERS.working, FOLDERS.done);
     const datePrefix = seoulStamp().date;
@@ -343,7 +343,7 @@ test('카드 주문은 업로드 후 같은 결제 ID로 재시도하고 서버 
       return state;
     },
   };
-  const ctx = await boot({}, payments);
+  const ctx = await boot({ CARD_PAYMENT_ENABLED: 'true' }, payments);
   try {
     const { created, receipt: prepared } = await placeOrder(ctx, orderBody({ paymentMethod: 'card', addon_square: true }));
     const orderApi = (action) => fetch(`${ctx.base}/api/orders/${action}`, {
@@ -472,12 +472,44 @@ test('운영 환경의 mock 모드는 주문을 받지 않는다', async () => {
 });
 
 test('계좌이체는 명시적으로 켜고 계좌 정보가 모두 있을 때만 복원된다', async () => {
-  const ctx = await boot({BANK_TRANSFER_ENABLED:'true', BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'});
+  const ctx = await boot({CARD_PAYMENT_ENABLED:'true', BANK_TRANSFER_ENABLED:'true', BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'});
   try {
     const {receipt} = await placeOrder(ctx, orderBody({paymentMethod:'bank_transfer'}));
     assert.equal(receipt.bank.account, '123');
     assert.equal(receipt.paymentStatus, 'awaiting_transfer');
-    assert.equal(testConfig({BANK_TRANSFER_ENABLED:'true'}).bankTransferEnabled, false);
-    assert.equal(testConfig({BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'}).bankTransferEnabled, false);
+    assert.equal(testConfig({CARD_PAYMENT_ENABLED:'true', BANK_TRANSFER_ENABLED:'true'}).bankTransferEnabled, false);
+    assert.equal(testConfig({CARD_PAYMENT_ENABLED:'true', BANK_NAME:'은행', BANK_ACCOUNT:'123', BANK_HOLDER:'예금주'}).bankTransferEnabled, false);
+  } finally { await ctx.close(); }
+});
+
+test('오픈베타 기본값은 계좌이체 전용이고 카드 주문은 서버에서 거절한다', async () => {
+  const bank = { BANK_NAME: '은행', BANK_ACCOUNT: '123', BANK_HOLDER: '예금주' };
+  const payments = { live: true, start: () => ({}), check: async () => 'paid' };
+  const ctx = await boot(bank, payments);
+  try {
+    const status = await (await fetch(ctx.base + '/api/status')).json();
+    assert.equal(status.betaBankTransferOnly, true);
+    assert.equal(status.bankTransferEnabled, true);
+    const page = await (await fetch(ctx.base + '/')).text();
+    assert.match(page, /베타 운영 중 · 현재 계좌이체만 가능 · 입금 확인 후 제작/);
+    const { receipt } = await placeOrder(ctx, orderBody({ paymentMethod: 'bank_transfer' }));
+    assert.equal(receipt.paymentMethod, 'bank_transfer');
+    assert.equal(receipt.paymentStatus, 'awaiting_transfer');
+    assert.equal(receipt.bank.account, '123');
+    const omitted = await placeOrder(ctx, orderBody({ songTitle: '다른 곡' }));
+    assert.equal(omitted.receipt.paymentMethod, 'bank_transfer');
+    const card = await postOrder(ctx.base, orderBody({ paymentMethod: 'card' }));
+    assert.equal(card.status, 400);
+    assert.ok((await card.json()).fields.paymentMethod);
+    assert.equal(testConfig({ CARD_PAYMENT_ENABLED: 'true', ...bank }).betaBankTransferOnly, false);
+  } finally { await ctx.close(); }
+});
+
+test('오픈베타에서는 계좌 정보가 없으면 계좌이체 주문을 받지 않는다', async () => {
+  const ctx = await boot({}, { live: true, start: () => ({}), check: async () => 'paid' });
+  try {
+    const status = await (await fetch(ctx.base + '/api/status')).json();
+    assert.equal(status.bankTransferEnabled, false);
+    assert.equal((await postOrder(ctx.base, orderBody({ paymentMethod: 'bank_transfer' }))).status, 503);
   } finally { await ctx.close(); }
 });
