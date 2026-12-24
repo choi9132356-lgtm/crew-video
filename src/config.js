@@ -75,7 +75,10 @@ export function loadConfig(env = process.env) {
     nodeEnv,
     livePayment,
     bank,
-    bankTransferEnabled: env.BANK_TRANSFER_ENABLED === 'true' && Object.values(bank).every(Boolean),
+    // 오픈베타 계좌이체 전용. CARD_PAYMENT_ENABLED=true 로 두면 카드 결제를 다시 켠다.
+    betaBankTransferOnly: env.CARD_PAYMENT_ENABLED !== 'true',
+    bankTransferEnabled: (env.CARD_PAYMENT_ENABLED !== 'true' || env.BANK_TRANSFER_ENABLED === 'true')
+      && Object.values(bank).every(Boolean),
     kiccReview: !livePayment && env.PORTONE_KICC_REVIEW_ENABLED === 'true'
       && kiccReview.storeId.startsWith('store-') && kiccReview.channelKey.startsWith('channel-key-')
       ? kiccReview : null,

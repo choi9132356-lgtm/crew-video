@@ -125,9 +125,15 @@ export function createOrderService({
       });
       const category = resolveOrderCategory(input?.promo, config.promoOrderKey);
       const preview = config.authMode === 'mock' && !config.production && !config.onRailway && !payments;
-      const transfer = config.bankTransferEnabled && input.paymentMethod === 'bank_transfer';
+      const betaOnly = Boolean(config.betaBankTransferOnly) && !preview;
+      const transfer = betaOnly
+        ? category.orderCategory !== 'free_promo'
+        : config.bankTransferEnabled && input.paymentMethod === 'bank_transfer';
       const paymentMethod = category.orderCategory === 'free_promo' ? 'free'
         : transfer ? 'bank_transfer' : preview ? 'preview' : 'card';
+      if (paymentMethod === 'bank_transfer' && !Object.values(config.bank || {}).every(Boolean)) {
+        throw httpError('입금 계좌 안내를 준비하지 못했어요. 잠시 후 다시 시도해 주세요.', 'payment', 503);
+      }
       if (paymentMethod === 'card' && !payments) {
         throw httpError('카드 결제를 일시적으로 이용할 수 없습니다.', 'payment', 503);
       }
@@ -241,6 +247,9 @@ export function createOrderService({
         throw httpError('올린 파일 크기가 주문과 다릅니다. 다시 주문해 주세요.', 'upload', 409);
       }
 
+      if (order.paymentMethod === 'card' && config.betaBankTransferOnly) {
+        throw httpError('현재 계좌이체로만 주문할 수 있어요. 새로고침 후 다시 주문해 주세요.', 'payment', 409);
+      }
       if (order.paymentMethod === 'card') {
         if (!payments) throw httpError('카드 결제가 비활성화되어 있어요.', 'payment', 503);
         if (!order.paymentId) {

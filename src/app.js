@@ -83,6 +83,7 @@ export function createApp({ config, drive = createDrive(config), orders = create
         ...(await orders.getStatus()),
         testPayment: Boolean(config.testPayment),
         livePayment: Boolean(config.livePayment),
+        betaBankTransferOnly: Boolean(config.betaBankTransferOnly),
         bankTransferEnabled: Boolean(config.bankTransferEnabled),
         ...(config.kiccReview ? { kiccReview: config.kiccReview } : {}),
       });
